@@ -8,6 +8,9 @@ import "./styles/editorial-site.css";
 import "./styles/editorial-guide.css";
 import "./styles/editorial-events.css";
 import "./components/home/editorial-nav.css";
+import "./styles/editorial-academy-access.css";
+import "./styles/editorial-academy-shell.css";
+import "./styles/editorial-academy-workflows.css";
 
 applySiteMetadata(document, window.location.pathname);
 const root = document.getElementById("root")!;
