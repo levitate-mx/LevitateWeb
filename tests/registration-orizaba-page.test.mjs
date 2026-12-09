@@ -56,6 +56,27 @@ test("Orizaba keeps the established Veracruz storage key without renaming the Me
   assert.match(worker, /registrationVenues = new Set\(\["cdmx", "cdmx-2027", "puebla", "edomex", "veracruz"\]\)/);
 });
 
+test("Primavera 2027 guide stays compact and sends music through academy registration", async () => {
+  const sede = await source("../src/components/sedes/SedesPage.tsx");
+  const guideStart = sede.indexOf("const primavera2027GuideItems");
+  const guideEnd = sede.indexOf("const hotelDocumentDownloads", guideStart);
+  const guide = sede.slice(guideStart, guideEnd);
+
+  assert.ok(guideStart >= 0 && guideEnd > guideStart);
+  assert.equal((guide.match(/eyebrow:/g) || []).length, 6);
+  assert.equal((guide.match(/icon:/g) || []).length, 6);
+  for (const eyebrow of ["Motion", "Aerial", "Inscripción", "Premiación", "Relevé", "Música"]) {
+    assert.match(guide, new RegExp(`eyebrow: "${eyebrow}"`));
+  }
+  assert.match(guide, /eyebrow: "Música",\s*title: "Entrega de pista",\s*icon: Music2,\s*href: "\/registro\/academias"/);
+  assert.doesNotMatch(guide, /mailto:/);
+  assert.doesNotMatch(guide, /text:/);
+  assert.match(sede, /const Icon = item\.icon/);
+  assert.match(sede, /<Icon aria-hidden="true" size=\{28\} strokeWidth=\{1\.8\} \/>/);
+  assert.doesNotMatch(sede, /<p>\{item\.text\}<\/p>/);
+  assert.match(sede, /href="mailto:Info\.levitatemx@gmail\.com"/);
+});
+
 test("academy choreography forms honor the final acquisition closure independently of the historical pause", async () => {
   const admin = await source("../src/components/admin/RegistrationScreens.tsx");
   const releveStart = admin.indexOf("function ReleveRegistrationPanel");

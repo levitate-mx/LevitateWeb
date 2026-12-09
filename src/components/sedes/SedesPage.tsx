@@ -1,4 +1,18 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Mail, MapPin, Ticket } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  Mail,
+  MapPin,
+  Music2,
+  Sparkles,
+  Target,
+  Ticket,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   primavera2027AerialBlocks,
@@ -75,38 +89,38 @@ const primavera2027GuideItems = [
   {
     eyebrow: "Motion",
     title: "Géneros, categorías y tiempos",
-    text: "Consulta los 10 géneros —incluido Showdance—, formatos, divisiones por edad y duración de cada rutina.",
+    icon: Sparkles,
     href: "/modalidades/levitate-motion/generos",
   },
   {
     eyebrow: "Aerial",
     title: "Aparatos, niveles y obligatorios",
-    text: "Revisa los nueve géneros aéreos, categorías, rangos por edad y criterios técnicos de participación.",
+    icon: Target,
     href: "/modalidades/levitate-aerial/evaluacion",
   },
   {
     eyebrow: "Inscripción",
     title: "Costos oficiales 2027",
-    text: "Preventa y precio normal por participante, con 50% de descuento en las participaciones adicionales de posición par.",
+    icon: ClipboardList,
     href: "/inscripciones#costos",
   },
   {
     eyebrow: "Premiación",
     title: "Medallero, ranking y MVP",
-    text: "Conoce los rangos Oro, Plata, Bronce y Participación, además del ranking y premios especiales.",
+    icon: Trophy,
     href: "/premiacion",
   },
   {
     eyebrow: "Relevé",
     title: "Alumnos crean, maestros interpretan",
-    text: "Bases de participación y premio de $5,000 MXN para la rama Motion y para la rama Aerial.",
+    icon: Users,
     href: "/releve",
   },
   {
     eyebrow: "Música",
     title: "Entrega de pista",
-    text: "Envía la música con el nombre completo de coreografía, academia, género, modalidad, categoría y división.",
-    href: "mailto:musica.levitate@gmail.com",
+    icon: Music2,
+    href: "/registro/academias",
   },
 ];
 const hotelDocumentDownloads = [
@@ -566,14 +580,20 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
               <SectionHeading kicker="Guía de participación" title="Todo para llegar al escenario." />
             </div>
             <div className="sedes-guide-grid">
-              {primavera2027GuideItems.map((item) => (
-                <a className="sedes-guide-card" href={item.href} key={item.title}>
-                  <span>{item.eyebrow}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                  <em>Consultar <ArrowUpRight aria-hidden="true" size={16} /></em>
-                </a>
-              ))}
+              {primavera2027GuideItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <a className="sedes-guide-card" href={item.href} key={item.title}>
+                    <span className="sedes-guide-card__icon">
+                      <Icon aria-hidden="true" size={28} strokeWidth={1.8} />
+                    </span>
+                    <span className="sedes-guide-card__copy">
+                      <span className="sedes-guide-card__eyebrow">{item.eyebrow}</span>
+                      <h3>{item.title}</h3>
+                    </span>
+                  </a>
+                );
+              })}
             </div>
 
             <aside className="sedes-ticket-contact" aria-label="Boletos y contacto de la convocatoria">

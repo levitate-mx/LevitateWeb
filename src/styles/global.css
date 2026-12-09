@@ -43282,10 +43282,11 @@ button {
 .sedes-guide-card {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  gap: 16px;
-  min-height: 286px;
-  padding: clamp(24px, 2.8vw, 34px);
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 22px);
+  min-height: 152px;
+  align-items: center;
+  padding: clamp(22px, 2.5vw, 30px);
   border: 1px solid var(--sedes-line);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.52);
@@ -43305,7 +43306,33 @@ button {
   transform: translateY(-3px);
 }
 
-.sedes-guide-card > span,
+.sedes-guide-card__icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgba(217, 76, 140, 0.18);
+  border-radius: 16px;
+  background: rgba(217, 76, 140, 0.08);
+  color: var(--sedes-pink);
+  transition:
+    background-color 180ms ease,
+    transform 220ms var(--ease-out);
+}
+
+.sedes-guide-card:hover .sedes-guide-card__icon,
+.sedes-guide-card:focus-visible .sedes-guide-card__icon {
+  background: rgba(217, 76, 140, 0.14);
+  transform: scale(1.04);
+}
+
+.sedes-guide-card__copy {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.sedes-guide-card__eyebrow,
 .sedes-ticket-contact span {
   color: var(--sedes-pink);
   font-size: 0.74rem;
@@ -43319,29 +43346,11 @@ button {
   margin: 0;
   color: var(--sedes-ink);
   font-family: var(--font-body);
-  font-size: clamp(1.65rem, 2.2vw, 2.45rem);
+  font-size: clamp(1.35rem, 1.7vw, 1.85rem);
   font-weight: 660;
   letter-spacing: -0.045em;
-  line-height: 0.98;
+  line-height: 1.02;
   text-transform: none;
-}
-
-.sedes-guide-card p {
-  margin: 0;
-  color: var(--sedes-muted);
-  font-size: 0.96rem;
-  line-height: 1.55;
-}
-
-.sedes-guide-card em {
-  display: inline-flex;
-  width: fit-content;
-  align-items: center;
-  gap: 7px;
-  color: var(--sedes-ink);
-  font-size: 0.82rem;
-  font-style: normal;
-  font-weight: 780;
 }
 
 .sedes-ticket-contact {
@@ -43420,7 +43429,20 @@ button {
   }
 
   .sedes-guide-card {
-    min-height: 0;
+    grid-template-columns: 46px minmax(0, 1fr);
+    min-height: 116px;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .sedes-guide-card__icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .sedes-guide-card h3 {
+    font-size: 1.35rem;
   }
 
   .sedes-genre-card__link {
