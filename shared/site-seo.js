@@ -72,8 +72,8 @@ export const sitePages = Object.freeze([
   },
   {
     key: "cdmx", path: "/sedes/cdmx",
-    title: "Levitate CDMX: competencia de danza | Levitate MX",
-    description: "Conoce la nueva edición de Levitate MX en CDMX y consulta la información publicada sobre la sede, las modalidades Motion y Aerial y los accesos de inscripción.",
+    title: "Levitate CDMX en el Nuevo Teatro Silvia Pinal | Levitate MX",
+    description: "Consulta la convocatoria Primavera 2027 de Levitate MX en el Nuevo Teatro Silvia Pinal: fechas, géneros Motion y Aerial, bloques e inscripción.",
     image: "/assets/sedes-cdmx-angel-independencia.jpg", imageAlt: "Ángel de la Independencia, imagen representativa de la edición CDMX de Levitate MX",
   },
 ].map(page => Object.freeze({ ...page, canonical: `${siteOrigin}${page.path}`, image: `${siteOrigin}${page.image}` })));

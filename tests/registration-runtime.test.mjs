@@ -687,6 +687,60 @@ async function createDance(f, academy, curp = curpA, venue = 'edomex') {
   return { participant, choreographer, dance };
 }
 
+test('Primavera 2027 accepts Showdance and the new Aerial apparatus without crossing modalities', async t => {
+  const f = await fixture(t);
+  const academy = await seedAcademy(f, 'primavera-2027-genres');
+  const record = await createDance(f, academy, curpA, 'veracruz');
+  const shared = {
+    venue: 'veracruz', eventId: 'orizaba-2027', category: 'solo',
+    choreographerIds: [record.choreographer.id], participantIds: [record.participant.id],
+  };
+
+  for (const input of [
+    { title: 'Escena Showdance', genre: 'motion', subgenre: 'showdance' },
+    { title: 'Cintas 2027', genre: 'aereo', subgenre: 'open_cintas', level: 'intermedio' },
+    { title: 'Cadenas 2027', genre: 'aereo', subgenre: 'open_cadenas', level: 'intermedio' },
+    { title: 'Espiral 2027', genre: 'aereo', subgenre: 'open_espiral', level: 'intermedio' },
+    { title: 'Open Aéreo 2027', genre: 'aereo', subgenre: 'open_aerial', level: 'intermedio' },
+  ]) {
+    const { json: { dance } } = await f.request('/dances', {
+      method: 'POST', cookie: academy.cookie, status: 201, body: { ...shared, ...input },
+    });
+    assert.equal(dance.subgenre, input.subgenre);
+    assert.equal(f.db.sqlite.prepare('SELECT subgenre FROM registration_dances WHERE id = ?').get(dance.id).subgenre, input.subgenre);
+  }
+
+  for (const input of [
+    { title: 'Showdance no aéreo', genre: 'aereo', subgenre: 'showdance', level: 'intermedio' },
+    { title: 'Cintas no Motion', genre: 'motion', subgenre: 'open_cintas' },
+  ]) {
+    await f.request('/dances', {
+      method: 'POST', cookie: academy.cookie, status: 400, body: { ...shared, ...input },
+    });
+  }
+});
+
+test('the 50 percent additional-participation discount continues on every even pricing position', async t => {
+  const f = await fixture(t);
+  const academy = await seedAcademy(f, 'even-position-discounts');
+  const record = await createDance(f, academy, curpA, 'veracruz');
+  for (let index = 2; index <= 8; index += 1) {
+    await f.request('/dances', {
+      method: 'POST', cookie: academy.cookie, status: 201,
+      body: {
+        title: `Participación ${index}`, genre: 'motion', subgenre: 'showdance', category: 'solo',
+        venue: 'veracruz', eventId: 'orizaba-2027', choreographerIds: [record.choreographer.id],
+        participantIds: [record.participant.id],
+      },
+    });
+  }
+  t.mock.method(Date, 'now', () => Date.parse('2027-01-10T12:00:00.000Z'));
+  const { json: lookup } = await f.request('/inscription/lookup', {
+    method: 'POST', cookie: academy.cookie, body: { curp: curpA },
+  });
+  assert.deepEqual(lookup.lines.map(line => line.discountRate), [0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5]);
+});
+
 async function createAerialPricingDances(f, academy, categories, venue = 'edomex') {
   const record = await createDance(f, academy, curpA, venue);
   const participantIds = [record.participant.id];
@@ -731,7 +785,7 @@ test('domestic Aerial prices match each category in presale and normal periods w
   }
 });
 
-test('Orizaba ordinary registration prices switch at midnight after January 10 in Mexico City', async t => {
+test('Orizaba ordinary and Relevé prices switch at midnight after January 10 in Mexico City', async t => {
   const f = await fixture(t);
   const categories = [
     ['solo', 1], ['dupla_1_aparato', 2], ['duo_2_aparatos', 2], ['terna_1_aparato', 3], ['trio_3_aparatos', 3],
@@ -776,7 +830,11 @@ test('Orizaba ordinary registration prices switch at midnight after January 10 i
     const { json: releveLookup } = await f.request('/inscription/lookup', {
       method: 'POST', cookie: releveAcademy.cookie, body: { curp: curpA },
     });
-    assert.equal(releveLookup.lines[0].baseAmount, 1500, 'Relevé must keep its historical cutoff');
+    assert.equal(
+      releveLookup.lines[0].baseAmount,
+      date === '2027-01-11T05:59:59.999Z' ? 1000 : 1500,
+      'Relevé follows the active Orizaba edition cutoff',
+    );
   }
 });
 

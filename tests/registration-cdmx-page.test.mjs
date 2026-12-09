@@ -4,7 +4,7 @@ import test from "node:test";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("CDMX is a discoverable public sede with open academy registration and no unconfirmed map link", async () => {
+test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open academy registration", async () => {
   const [app, sede, home, footer, header, events, imageCredits] = await Promise.all([
     source("../src/App.tsx"),
     source("../src/components/sedes/SedesPage.tsx"),
@@ -18,16 +18,16 @@ test("CDMX is a discoverable public sede with open academy registration and no u
   assert.match(app, /venueSlug === "cdmx"/);
   assert.match(app, /<SedesPage venueKey="cdmx" \/>/);
   assert.match(sede, /cdmx: \{\s*heroTitle: "CDMX"/);
-  assert.match(sede, /eventName: "Lugar por definir"/);
-  assert.match(sede, /location: "Por definir"/);
+  assert.match(sede, /eventName: "Nuevo Teatro Silvia Pinal"/);
+  assert.match(sede, /location: "Nuevo Teatro Silvia Pinal"/);
+  assert.match(sede, /mapsUrl: "https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Nuevo%20Teatro%20Silvia%20Pinal%20Ciudad%20de%20Mexico"/);
   assert.match(sede, /date: "16, 17 y 18 de\\nabril 2027"/);
   assert.match(sede, /metaValue: "Inscripciones abiertas"/);
   assert.match(sede, /registrationVenueKey: "cdmx-2027"/);
   assert.match(sede, /heroImage: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
   assert.match(sede, /\{venue\.mapsUrl \? \(/);
-  assert.doesNotMatch(sede.match(/cdmx: \{[\s\S]*?\n  \},\n\};/)?.[0] ?? "", /mapsUrl:/);
   assert.doesNotMatch(home, /Teatro Gran Recinto/);
-  assert.match(home, /title: "CDMX",\s*city: "Lugar por definir"/);
+  assert.match(home, /title: "Nuevo Teatro Silvia Pinal",\s*city: "Ciudad de México"/);
   assert.match(home, /href: "\/sedes\/cdmx"/);
   assert.match(home, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
   assert.match(home, /value: "2", label: "sedes actuales"/);
@@ -54,12 +54,12 @@ test("CDMX 2027 is a separate registration edition without relabeling CDMX 2026 
     source("../worker/index.js"),
   ]);
 
-  assert.match(admin, /\{ value: "cdmx-2027", label: "CDMX - 16, 17 y 18 de abril 2027" \}/);
+  assert.match(admin, /\{ value: "cdmx-2027", label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027" \}/);
   assert.match(admin, /"cdmx-2027": "2027-04-16"/);
   assert.match(admin, /"cdmx-2027": "Inscripciones abiertas"/);
   for (const content of [inscription, shop, worker]) {
     assert.match(content, /cdmx: "CDMX - 29 \/31 mayo 2026"/);
-    assert.match(content, /"cdmx-2027": "CDMX - 16, 17 y 18 de abril 2027"/);
+    assert.match(content, /"cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027"/);
   }
   assert.match(participantAdmin, /\{ value: "cdmx", label: "CDMX" \}/);
   assert.doesNotMatch(participantAdmin, /\{ value: "cdmx-2027"/);

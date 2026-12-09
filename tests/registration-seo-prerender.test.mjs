@@ -51,10 +51,10 @@ test('the closed home menu exposes real crawlable modality links in the first HT
 test('Motion and Aerial prerenders use their actual distinct page components and content', () => {
   const motion = renderer.render('/modalidades/levitate-motion/generos');
   assert.match(motion, /motion-genres-page/);
-  for (const word of ['Motion', 'Acrojazz', 'Ballet', 'Folklore', 'Estilos en competencia.']) assert.ok(motion.includes(word), word);
+  for (const word of ['Motion', 'Acrojazz', 'Ballet', 'Folclore', 'Showdance', 'Estilos en competencia.']) assert.ok(motion.includes(word), word);
   const aerial = renderer.render('/modalidades/levitate-aerial/evaluacion');
   assert.match(aerial, /rules-page--aerial/);
-  for (const word of ['Aerial', 'Aparatos en competencia.', 'Niveles técnicos.', 'PDF de obligatorios']) assert.ok(aerial.includes(word), word);
+  for (const word of ['Aerial', 'Aparatos en competencia.', 'Cintas', 'Cadenas', 'Espiral', 'Niveles técnicos.', 'PDF de obligatorios']) assert.ok(aerial.includes(word), word);
   assert.notEqual(aerial, motion);
   assert.equal(renderer.render('/modalidades/levitate-motion/generos/'), motion);
 });

@@ -1,5 +1,11 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, Mail, MapPin, Ticket } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  primavera2027AerialBlocks,
+  primavera2027AerialGenres,
+  primavera2027MotionBlocks,
+  primavera2027MotionGenres,
+} from "../../data/convocatoriaPrimavera2027";
 import { assets } from "../../data/homeContent";
 import { useRegistrationPolicy } from "../../data/registrationPolicy";
 import { LevitateFooter } from "../home/LevitateFooter";
@@ -7,7 +13,7 @@ import { LevitateHeader } from "../home/LevitateHeader";
 import { WorkshopSchedule } from "../workshops/WorkshopSchedule";
 
 type CompetitionBlockDay = {
-  date: string;
+  heading: string;
   items: Array<{ title: string; text: string }>;
 };
 
@@ -41,6 +47,8 @@ type SedeContent = {
   date: string;
   metaLabel: string;
   metaValue: string;
+  convocatoriaHref?: string;
+  edition?: "primavera-2027";
   registrationVenueKey?: string;
   acquisitionClosedLabel?: string;
   acquisitionClosedMessage?: string;
@@ -55,6 +63,52 @@ type SedeContent = {
 
 const defaultMotionGenres = ["Acrojazz", "Ballet", "Belly Dance", "Contemporáneo", "Folklore", "Urbanos", "Jazz", "Lírico", "Open"];
 const defaultAerialGenres = ["Tela", "Aro", "Open"];
+const primavera2027CompetitionBlocks: CompetitionBlockDay[] = [
+  { heading: "Levitate Motion", items: primavera2027MotionBlocks },
+  { heading: "Levitate Aerial", items: primavera2027AerialBlocks },
+];
+const primavera2027CompetitionBlockLegend: CompetitionBlockLegendItem[] = [
+  { range: "Bloques 1-3", label: "Motion", tone: "motion" },
+  { range: "Bloques 4-7", label: "Aerial", tone: "aerial" },
+];
+const primavera2027GuideItems = [
+  {
+    eyebrow: "Motion",
+    title: "Géneros, categorías y tiempos",
+    text: "Consulta los 10 géneros —incluido Showdance—, formatos, divisiones por edad y duración de cada rutina.",
+    href: "/modalidades/levitate-motion/generos",
+  },
+  {
+    eyebrow: "Aerial",
+    title: "Aparatos, niveles y obligatorios",
+    text: "Revisa los nueve géneros aéreos, categorías, rangos por edad y criterios técnicos de participación.",
+    href: "/modalidades/levitate-aerial/evaluacion",
+  },
+  {
+    eyebrow: "Inscripción",
+    title: "Costos oficiales 2027",
+    text: "Preventa y precio normal por participante, con 50% de descuento en las participaciones adicionales de posición par.",
+    href: "/inscripciones#costos",
+  },
+  {
+    eyebrow: "Premiación",
+    title: "Medallero, ranking y MVP",
+    text: "Conoce los rangos Oro, Plata, Bronce y Participación, además del ranking y premios especiales.",
+    href: "/premiacion",
+  },
+  {
+    eyebrow: "Relevé",
+    title: "Alumnos crean, maestros interpretan",
+    text: "Bases de participación y premio de $5,000 MXN para la rama Motion y para la rama Aerial.",
+    href: "/releve",
+  },
+  {
+    eyebrow: "Música",
+    title: "Entrega de pista",
+    text: "Envía la música con el nombre completo de coreografía, academia, género, modalidad, categoría y división.",
+    href: "mailto:musica.levitate@gmail.com",
+  },
+];
 const hotelDocumentDownloads = [
   {
     fileName: "Hotel_Levitate2026.pdf",
@@ -91,13 +145,13 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     motionGenres: defaultMotionGenres,
     aerialGenres: defaultAerialGenres,
     competitionBlocks: [
-      { date: "14 de noviembre 2026", items: [
+      { heading: "14 de noviembre 2026", items: [
         { title: "Bloque 1", text: "Baby + Petite" },
         { title: "Bloque 2", text: "Junior + Teen" },
         { title: "Bloque 3", text: "Senior + Legacy + Relevé" },
         { title: "Bloque 4", text: "Baby + Petite" },
       ] },
-      { date: "15 de noviembre 2026", items: [
+      { heading: "15 de noviembre 2026", items: [
         { title: "Bloque 5", text: "Junior" },
         { title: "Bloque 6", text: "Teen + Legacy" },
         { title: "Bloque 7", text: "Seniors + Relevé" },
@@ -134,21 +188,30 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     date: "27 y 28 de\nfebrero 2027",
     metaLabel: "Status",
     metaValue: "Inscripciones abiertas",
-    motionGenres: defaultMotionGenres,
-    aerialGenres: defaultAerialGenres,
+    convocatoriaHref: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    edition: "primavera-2027",
+    motionGenres: primavera2027MotionGenres.map((genre) => genre.title),
+    aerialGenres: primavera2027AerialGenres.map((genre) => genre.title),
+    competitionBlocks: primavera2027CompetitionBlocks,
+    competitionBlockLegend: primavera2027CompetitionBlockLegend,
   },
   cdmx: {
     heroTitle: "CDMX",
-    eventName: "Lugar por definir",
-    venueName: "Lugar por definir",
+    eventName: "Nuevo Teatro Silvia Pinal",
+    venueName: "Nuevo Teatro Silvia Pinal",
     heroImage: "/assets/sedes-cdmx-angel-independencia.jpg",
-    location: "Por definir",
+    location: "Nuevo Teatro Silvia Pinal",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Nuevo%20Teatro%20Silvia%20Pinal%20Ciudad%20de%20Mexico",
     date: "16, 17 y 18 de\nabril 2027",
     metaLabel: "Status",
     metaValue: "Inscripciones abiertas",
+    convocatoriaHref: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    edition: "primavera-2027",
     registrationVenueKey: "cdmx-2027",
-    motionGenres: defaultMotionGenres,
-    aerialGenres: defaultAerialGenres,
+    motionGenres: primavera2027MotionGenres.map((genre) => genre.title),
+    aerialGenres: primavera2027AerialGenres.map((genre) => genre.title),
+    competitionBlocks: primavera2027CompetitionBlocks,
+    competitionBlockLegend: primavera2027CompetitionBlockLegend,
   },
 };
 
@@ -185,6 +248,11 @@ function renderBlockText(text: string) {
   });
 }
 
+function splitGenreColumns(genres: string[]) {
+  const midpoint = Math.ceil(genres.length / 2);
+  return [genres.slice(0, midpoint), genres.slice(midpoint)];
+}
+
 function buildJuryLineup(jury: JuryMember[]) {
   const lineup = jury.slice(0, 6);
 
@@ -210,6 +278,7 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
   const isTemporarilyOpen = policy.temporaryOpeningActive && policy.temporaryOpening?.venue === registrationVenueKey;
   const isRegistrationPaused = isVenuePaused(registrationVenueKey);
   const isAcquisitionClosed = isVenueAcquisitionClosed(registrationVenueKey);
+  const isPrimavera2027 = venue.edition === "primavera-2027";
   const registrationHref = isAcquisitionClosed ? "/tienda/foto-video" : "/inscripciones";
   const registrationAction = isAcquisitionClosed ? "Adquirir Foto y Video" : "Inscribirme";
   const hasCompetitionBlocks = Boolean(venue.competitionBlocks?.length);
@@ -339,6 +408,16 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
                   Próximamente
                 </span>
               )}
+              {venue.convocatoriaHref ? (
+                <a
+                  className="sedes-button sedes-button--ghost"
+                  href={venue.convocatoriaHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ver convocatoria PDF <ArrowUpRight aria-hidden="true" size={18} />
+                </a>
+              ) : null}
             </div>
           </div>
 
@@ -398,6 +477,57 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
           </div>
         </section>
 
+        {isPrimavera2027 ? (
+          <section className="sedes-light-section sedes-genres sedes-genres--edition" aria-labelledby="sedes-genres-title">
+            <div id="sedes-genres-title">
+              <SectionHeading kicker="Convocatoria 2027" title="Géneros en competencia." />
+            </div>
+            <div className="sedes-genre-grid">
+              <article className="sedes-genre-card">
+                <img src={assets.communityKidsStage} alt="Presentación de Levitate Motion en escenario" loading="lazy" />
+                <div>
+                  <div>
+                    <p className="sedes-genre-card__eyebrow">Levitate Motion</p>
+                    <h3>Motion</h3>
+                    <p className="sedes-genre-card__label">Diez géneros de danza, incluyendo <em>Showdance</em>.</p>
+                  </div>
+                  <div className="sedes-genre-list">
+                    {splitGenreColumns(venue.motionGenres).map((column, index) => (
+                      <ul key={`motion-${index}`}>
+                        {column.map((genre) => <li key={genre}>{genre}</li>)}
+                      </ul>
+                    ))}
+                  </div>
+                  <a className="sedes-genre-card__link" href="/modalidades/levitate-motion/generos">
+                    Ver detalles Motion <ArrowRight aria-hidden="true" size={17} />
+                  </a>
+                </div>
+              </article>
+
+              <article className="sedes-genre-card sedes-genre-card--aerial">
+                <div>
+                  <div>
+                    <p className="sedes-genre-card__eyebrow">Levitate Aerial</p>
+                    <h3>Aerial</h3>
+                    <p className="sedes-genre-card__label">Nueve géneros y aparatos aéreos.</p>
+                  </div>
+                  <div className="sedes-genre-list">
+                    {splitGenreColumns(venue.aerialGenres).map((column, index) => (
+                      <ul key={`aerial-${index}`}>
+                        {column.map((genre) => <li key={genre}>{genre}</li>)}
+                      </ul>
+                    ))}
+                  </div>
+                  <a className="sedes-genre-card__link" href="/modalidades/levitate-aerial/evaluacion">
+                    Ver detalles Aerial <ArrowRight aria-hidden="true" size={17} />
+                  </a>
+                </div>
+                <img src={assets.communityAerial} alt="Presentación de Levitate Aerial en escenario" loading="lazy" />
+              </article>
+            </div>
+          </section>
+        ) : null}
+
         {hasCompetitionBlocks ? (
           <section className="sedes-light-section sedes-blocks">
             <SectionHeading kicker="Cronograma" title="Bloques de competencia." />
@@ -413,8 +543,8 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
             ) : null}
             <div className={`sedes-block-columns${venue.competitionBlocks?.length === 1 ? " sedes-block-columns--single" : ""}`}>
               {venue.competitionBlocks?.map((day) => (
-                <article className="sedes-block-day" key={day.date}>
-                  <h3>{day.date}</h3>
+                <article className="sedes-block-day" key={day.heading}>
+                  <h3>{day.heading}</h3>
                   <div>
                     {day.items.map((item) => (
                       <article key={item.title}>
@@ -427,6 +557,39 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
               ))}
             </div>
             <p className="sedes-note">*La logística puede cambiar.</p>
+          </section>
+        ) : null}
+
+        {isPrimavera2027 ? (
+          <section className="sedes-light-section sedes-convocatoria-guide" aria-labelledby="sedes-guide-title">
+            <div id="sedes-guide-title">
+              <SectionHeading kicker="Guía de participación" title="Todo para llegar al escenario." />
+            </div>
+            <div className="sedes-guide-grid">
+              {primavera2027GuideItems.map((item) => (
+                <a className="sedes-guide-card" href={item.href} key={item.title}>
+                  <span>{item.eyebrow}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                  <em>Consultar <ArrowUpRight aria-hidden="true" size={16} /></em>
+                </a>
+              ))}
+            </div>
+
+            <aside className="sedes-ticket-contact" aria-label="Boletos y contacto de la convocatoria">
+              <div>
+                <Ticket aria-hidden="true" size={25} />
+                <span>Boletos</span>
+                <strong>3 boletos obligatorios por participante.</strong>
+                <p>Por bloque: $200 preventa / $300 normal · Day Pass: $450 · Full Pass: $600.</p>
+              </div>
+              <div>
+                <Mail aria-hidden="true" size={25} />
+                <span>Contacto</span>
+                <strong>¿Necesitas ayuda?</strong>
+                <p><a href="mailto:Info.levitatemx@gmail.com">Info.levitatemx@gmail.com</a></p>
+              </div>
+            </aside>
           </section>
         ) : null}
       </div>

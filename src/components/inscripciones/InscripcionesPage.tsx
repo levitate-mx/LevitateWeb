@@ -193,8 +193,9 @@ const inscriptionCosts: InscriptionCost[] = [
 ];
 
 const inscriptionIncludes = [
-  "Acceso a 3 talleres de la elección del participante",
-  "Kit de bienvenida Oficial LevitateMX",
+  "Acceso a talleres de la elección del participante",
+  "Morral oficial LevitateMX",
+  "Playera oficial LevitateMX",
 ];
 
 const paymentMethodSections = registrationPaymentMethodSections;
@@ -209,20 +210,24 @@ const subgenreLabels: Record<string, string> = {
   acrojazz: "ACROJAZZ",
   aro: "ARO",
   ballet: "BALLET",
-  belly_dance: "BELLY DANCE",
+  belly_dance: "BELLYDANCE",
   contemporaneo: "CONTEMPORÁNEO",
-  folklore: "FOLKLORE",
+  folklore: "FOLCLORE",
   jazz: "JAZZ",
   lirico: "LÍRICO",
-  open_aerial: "OPEN: AERIAL",
-  open_cuna: "OPEN: Cuna",
+  open_aerial: "OPEN AÉREO",
+  open_cadenas: "CADENAS",
+  open_cintas: "CINTAS",
+  open_cuna: "CUNA",
+  open_espiral: "ESPIRAL",
   open_esfera: "OPEN: Esfera",
-  open_luna: "OPEN: Luna",
-  open_motion: "OPEN: MOTION",
-  open_otro: "OPEN: Otro",
+  open_luna: "LUNA",
+  open_motion: "OPEN",
+  open_otro: "OPEN AÉREO: Otro aparato",
   open_pole_aereo: "OPEN: Pole Aereo",
   open_suspension_capilar: "OPEN: Suspensión Capilar",
-  open_trapecio: "OPEN: Trapecio",
+  open_trapecio: "TRAPECIO",
+  showdance: "SHOWDANCE",
   tela: "TELA",
   trapecio: "TRAPECIO",
   urbanos: "URBANOS",
@@ -249,7 +254,7 @@ const levelLabels: Record<string, string> = {
 
 const venueLabels: Record<string, string> = {
   cdmx: "CDMX - 29 /31 mayo 2026",
-  "cdmx-2027": "CDMX - 16, 17 y 18 de abril 2027",
+  "cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027",
   edomex: "Otoño 2026 - Estado de México",
   puebla: "Puebla",
   veracruz: "Orizaba - 27 y 28 de febrero 2027",
@@ -439,7 +444,7 @@ export function InscripcionesPage() {
         </aside>
       ) : null}
 
-      <section className="inscripciones-pricing" aria-labelledby="inscripciones-pricing-title">
+      <section className="inscripciones-pricing" id="costos" aria-labelledby="inscripciones-pricing-title">
         <div className="inscripciones-section-head">
           <h2 id="inscripciones-pricing-title">Costos Oficiales</h2>
           <p className="inscripciones-pricing-note">Costo por participante.</p>
@@ -476,8 +481,8 @@ export function InscripcionesPage() {
               <h3>Participaciones adicionales al 50%.</h3>
               <p>
                 Si te registras en varias coreografías, el sistema ordenará tus inscripciones de mayor a menor costo. El
-                descuento del 50% se aplicará automáticamente a tu <strong>2ª, 4ª y 6ª inscripción</strong>. ¡Así de
-                fácil!
+                descuento del 50% se aplicará automáticamente a tu <strong>2ª, 4ª, 6ª inscripción y a las siguientes
+                participaciones en posición par</strong>. ¡Así de fácil!
               </p>
             </div>
 

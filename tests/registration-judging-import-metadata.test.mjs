@@ -367,6 +367,10 @@ test('programme discipline spellings use their matching base rubrics',()=>{
   const aliases=[
     ['BELLY DANCE','BELLYDANCE'],
     ['TRAPECIO','DANZA AEREA'],
+    ['CINTAS','DANZA AEREA'],
+    ['CADENAS','DANZA AEREA'],
+    ['ESPIRAL','DANZA AEREA'],
+    ['OPEN AÉREO','DANZA AEREA'],
     ['OPEN: MOTION','CONTEMPORANEO'],
     ['OPEN:MOTION','CONTEMPORANEO'],
     ['OPEN:CUNA','DANZA AEREA'],

@@ -138,7 +138,7 @@ const specialAwards = [
   {
     id: "coreografia",
     icon: Lightbulb,
-    title: "Mejor coreografía",
+    title: "Mejor idea coreográfica",
     summary:
       "Reconocimiento a una composición clara, creativa y escénicamente sólida.",
     image: "/assets/premio-especial-coreografia.jpg",
@@ -266,11 +266,19 @@ const specialAwards = [
 const mvpAwards = [
   {
     title: "MVP Motion",
-    copy: "Para el puntaje más alto de la competencia de géneros de piso.",
+    copy: "Para el puntaje más alto de Motion. Incluye beca del 100% para Levitate 2027.",
   },
   {
     title: "MVP Aerial",
-    copy: "Para el puntaje más alto de la competencia de géneros aéreos.",
+    copy: "Para el puntaje más alto de Aerial. Incluye beca del 100% para Levitate 2027.",
+  },
+  {
+    title: "MVP Relevé Motion",
+    copy: "Reconocimiento a la propuesta Relevé Motion más destacada del evento.",
+  },
+  {
+    title: "MVP Relevé Aerial",
+    copy: "Reconocimiento a la propuesta Relevé Aerial más destacada del evento.",
   },
 ];
 

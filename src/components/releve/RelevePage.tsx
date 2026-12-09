@@ -2,7 +2,7 @@ import { ArrowRight, CheckCircle2, Clock3, FileText, Sparkles, Trophy, UsersRoun
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
-const documentsHubHref = "/documentos";
+const convocatoria2027Href = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 
 const roleCards = [
   {
@@ -33,7 +33,7 @@ const ruleHighlights = [
   {
     icon: CheckCircle2,
     title: "Mínimo requerido",
-    copy: "Para participar, el maestro debe tener mínimo tres coreografías registradas.",
+    copy: "Para participar, la academia debe tener mínimo tres coreografías registradas en la edición.",
   },
   {
     icon: Clock3,
@@ -43,9 +43,8 @@ const ruleHighlights = [
 ];
 
 const awardItems = [
-  "Premio de $5,000 MXN al maestro ganador.",
+  "Premio de $5,000 MXN al maestro ganador de Motion y otro al maestro ganador de Aerial.",
   "Reconocimientos para alumnos y academias.",
-  "Los 3 primeros lugares recibirán un taller impartido por Mariana Lara, fisioterapeuta en danza de @ritmo_fisio.",
 ];
 
 export function RelevePage() {
@@ -65,9 +64,9 @@ export function RelevePage() {
             <span aria-hidden="true">Levitate</span>
             <span aria-hidden="true">Relevé</span>
           </h1>
-          <a className="releve-hero__download" href={documentsHubHref}>
+          <a className="releve-hero__download" href={convocatoria2027Href} target="_blank" rel="noreferrer">
             <FileText aria-hidden="true" size={18} />
-            <span>Ver documentos</span>
+            <span>Convocatoria 2027</span>
           </a>
         </div>
       </section>
@@ -159,7 +158,7 @@ export function RelevePage() {
           <article className="releve-awards__main">
             <p className="releve-light-kicker">Qué se premia</p>
             <h2>$5,000 MXN</h2>
-            <p>Premio en efectivo al maestro ganador.</p>
+            <p>Un premio para Motion y otro para Aerial.</p>
           </article>
 
           <div className="releve-awards__details">
@@ -183,8 +182,11 @@ export function RelevePage() {
             <a href="/inscripciones">
               Inscripciones <ArrowRight aria-hidden="true" size={18} />
             </a>
-            <a href="/sedes/estado-de-mexico">
-              Ver sede Edo. Méx <ArrowRight aria-hidden="true" size={18} />
+            <a href="/sedes/orizaba">
+              Ver Orizaba <ArrowRight aria-hidden="true" size={18} />
+            </a>
+            <a href="/sedes/cdmx">
+              Ver CDMX <ArrowRight aria-hidden="true" size={18} />
             </a>
           </div>
         </div>

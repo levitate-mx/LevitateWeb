@@ -339,8 +339,12 @@ CREATE TABLE IF NOT EXISTS registration_dances (
     subgenre IN (
       'aro',
       'tela',
+      'open_aerial',
       'open_trapecio',
       'open_cuna',
+      'open_cintas',
+      'open_cadenas',
+      'open_espiral',
       'open_luna',
       'open_esfera',
       'open_pole_aereo',
@@ -354,6 +358,7 @@ CREATE TABLE IF NOT EXISTS registration_dances (
       'jazz',
       'lirico',
       'open_motion',
+      'showdance',
       'urbanos'
     )
   ),

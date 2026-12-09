@@ -92,8 +92,8 @@ export const events = [
     slug: "cdmx",
     date: "16 ABR",
     name: "Levitate MX",
-    venue: "CDMX",
-    location: "Lugar por definir",
+    venue: "Nuevo Teatro Silvia Pinal",
+    location: "Ciudad de México",
     image: "/assets/sedes-cdmx-angel-independencia.jpg",
   },
 ];

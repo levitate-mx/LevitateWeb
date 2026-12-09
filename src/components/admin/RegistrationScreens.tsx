@@ -781,24 +781,29 @@ const danceSubgenresByGenre: Record<string, FieldOption[]> = {
   aereo: [
     { value: "aro", label: "ARO" },
     { value: "tela", label: "TELA" },
-    { value: "open_trapecio", label: "OPEN: Trapecio" },
-    { value: "open_cuna", label: "OPEN: Cuna" },
-    { value: "open_luna", label: "OPEN: Luna" },
-    { value: "open_esfera", label: "OPEN: Esfera" },
-    { value: "open_pole_aereo", label: "OPEN: Pole Aereo" },
-    { value: "open_suspension_capilar", label: "OPEN: Suspensión Capilar" },
-    { value: "open_otro", label: "OPEN: Otro" },
+    { value: "open_trapecio", label: "TRAPECIO" },
+    { value: "open_cuna", label: "CUNA" },
+    { value: "open_cintas", label: "CINTAS" },
+    { value: "open_cadenas", label: "CADENAS" },
+    { value: "open_espiral", label: "ESPIRAL" },
+    { value: "open_luna", label: "LUNA" },
+    { value: "open_aerial", label: "OPEN AÉREO" },
+    { value: "open_otro", label: "OPEN AÉREO: Otro aparato" },
+    { value: "open_esfera", label: "OPEN AÉREO: Esfera" },
+    { value: "open_pole_aereo", label: "OPEN AÉREO: Pole Aéreo" },
+    { value: "open_suspension_capilar", label: "OPEN AÉREO: Suspensión Capilar" },
   ],
   motion: [
     { value: "acrojazz", label: "ACROJAZZ" },
     { value: "ballet", label: "BALLET" },
-    { value: "belly_dance", label: "BELLY DANCE" },
+    { value: "belly_dance", label: "BELLYDANCE" },
     { value: "contemporaneo", label: "CONTEMPORÁNEO" },
-    { value: "folklore", label: "FOLKLORE" },
+    { value: "folklore", label: "FOLCLORE" },
     { value: "jazz", label: "JAZZ" },
     { value: "lirico", label: "LÍRICO" },
-    { value: "open_motion", label: "OPEN: MOTION" },
     { value: "urbanos", label: "URBANOS" },
+    { value: "showdance", label: "SHOWDANCE" },
+    { value: "open_motion", label: "OPEN" },
   ],
 };
 
@@ -851,7 +856,7 @@ const releveDefaultAerialLevel = "nudo";
 const venueOptions: FieldOption[] = [
   { value: "edomex", label: "Otoño 2026 - Estado de México" },
   { value: "veracruz", label: "Orizaba - 27 y 28 de febrero 2027" },
-  { value: "cdmx-2027", label: "CDMX - 16, 17 y 18 de abril 2027" },
+  { value: "cdmx-2027", label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027" },
 ];
 
 const venueLabelOptions: FieldOption[] = [
@@ -8749,6 +8754,13 @@ function ReleveRegistrationPanel({
   const [isSaving, setIsSaving] = useState(false);
   const subgenreOptions = selectedGenre ? (danceSubgenresByGenre[selectedGenre] ?? []) : [];
   const shouldShowOpenOtherApparatus = selectedGenre === "aereo" && selectedSubgenre === "open_otro";
+  const relevePresaleDescription = selectedVenue === "veracruz"
+    ? `Preventa ${relevePresaleCost} hasta el 10 de enero de 2027, inclusive (CDMX). Desde el 11 de enero: ${releveRegularCost}.`
+    : selectedVenue === "cdmx-2027"
+      ? `Preventa ${relevePresaleCost} hasta el 10 de marzo de 2027, inclusive (CDMX). Desde el 11 de marzo: ${releveRegularCost}.`
+      : selectedVenue === "edomex"
+        ? `Preventa ${relevePresaleCost} hasta el 25 de octubre de 2026, inclusive (CDMX). Desde el 26 de octubre: ${releveRegularCost}.`
+        : "Selecciona la sede para consultar la vigencia de preventa.";
   const choreographerItems = choreographers.map((choreographer) => ({
     id: choreographer.id,
     fullName: choreographer.fullName,
@@ -8855,7 +8867,7 @@ function ReleveRegistrationPanel({
               <p>
                 {isReleveHotPresaleActive()
                   ? `Hot Presale 30%: ${releveHotPresalePrice} hasta el 8 de octubre a las 10:00 a. m. (CDMX).`
-                  : `Preventa ${relevePresaleCost} hasta el 25 de octubre de 2026, inclusive (CDMX). Desde el 26 de octubre: ${releveRegularCost}.`}
+                  : relevePresaleDescription}
               </p>
             </article>
             <article>

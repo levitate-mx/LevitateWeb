@@ -92,15 +92,19 @@ const registrationSubgenresByGenre = {
   aereo: new Set([
     "aro",
     "tela",
+    "open_aerial",
     "open_trapecio",
     "open_cuna",
+    "open_cintas",
+    "open_cadenas",
+    "open_espiral",
     "open_luna",
     "open_esfera",
     "open_pole_aereo",
     "open_suspension_capilar",
     "open_otro",
   ]),
-  motion: new Set(["acrojazz", "ballet", "belly_dance", "contemporaneo", "folklore", "jazz", "lirico", "open_motion", "urbanos"]),
+  motion: new Set(["acrojazz", "ballet", "belly_dance", "contemporaneo", "folklore", "jazz", "lirico", "open_motion", "showdance", "urbanos"]),
 };
 const registrationCategoriesByGenre = {
   aereo: new Set(["solo", "dupla_1_aparato", "duo_2_aparatos", "terna_1_aparato", "trio_3_aparatos"]),
@@ -114,20 +118,24 @@ const registrationDriveSubgenreLabels = {
   acrojazz: "ACROJAZZ",
   aro: "ARO",
   ballet: "BALLET",
-  belly_dance: "BELLY DANCE",
+  belly_dance: "BELLYDANCE",
   contemporaneo: "CONTEMPORANEO",
-  folklore: "FOLKLORE",
+  folklore: "FOLCLORE",
   jazz: "JAZZ",
   lirico: "LIRICO",
-  open_aerial: "OPEN AERIAL",
-  open_cuna: "OPEN Cuna",
+  open_aerial: "OPEN AEREO",
+  open_cadenas: "CADENAS",
+  open_cintas: "CINTAS",
+  open_cuna: "CUNA",
+  open_espiral: "ESPIRAL",
   open_esfera: "OPEN Esfera",
-  open_luna: "OPEN Luna",
-  open_motion: "OPEN MOTION",
-  open_otro: "OPEN Otro",
+  open_luna: "LUNA",
+  open_motion: "OPEN",
+  open_otro: "OPEN AEREO Otro aparato",
   open_pole_aereo: "OPEN Pole Aereo",
   open_suspension_capilar: "OPEN Suspension Capilar",
-  open_trapecio: "OPEN Trapecio",
+  open_trapecio: "TRAPECIO",
+  showdance: "SHOWDANCE",
   tela: "TELA",
   urbanos: "URBANOS",
 };
@@ -2263,7 +2271,7 @@ async function refreshRegistrationOrdinaryInscriptionPrice(db, order, priceAt = 
   const repricedLines = lines.map((line, index) => {
     const pricingPosition = Number(line.pricingPosition || index + 1);
     const isCourtesy = isInternational && pricingPosition <= 2;
-    const discountRate = isCourtesy ? 1 : [2, 4, 6].includes(pricingPosition) ? 0.5 : 0;
+    const discountRate = isCourtesy ? 1 : pricingPosition % 2 === 0 ? 0.5 : 0;
     const baseAmount = getRegistrationInscriptionAmount(line, { isInternational, priceAt });
     const discountAmount = Math.round(baseAmount * discountRate);
 
@@ -3848,7 +3856,7 @@ function getPublicSiteUrl(request, env) {
 function getRegistrationVenueLabel(venue) {
   const labels = {
     cdmx: "CDMX - 29 /31 mayo 2026",
-    "cdmx-2027": "CDMX - 16, 17 y 18 de abril 2027",
+    "cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027",
     puebla: "Puebla - 7 junio 2026",
     edomex: "Otoño 2026 - Estado de México",
     veracruz: "Orizaba - 27 y 28 de febrero 2027",
@@ -7536,7 +7544,7 @@ function buildRegistrationInscriptionLines(dances, { isInternational = false, pr
     .map((line, index) => {
       const pricingPosition = index + 1;
       const isCourtesy = isInternational && pricingPosition <= 2;
-      const discountRate = isCourtesy ? 1 : [2, 4, 6].includes(pricingPosition) ? 0.5 : 0;
+      const discountRate = isCourtesy ? 1 : pricingPosition % 2 === 0 ? 0.5 : 0;
       const discountAmount = Math.round(line.baseAmount * discountRate);
 
       return {
@@ -7572,11 +7580,11 @@ function getRegistrationInscriptionPresaleEndsAt(dance, priceKey) {
   if (eventId === "cdmx-2027") {
     return registrationCdmx2027InscriptionPresaleEndsAt;
   }
-  if (priceKey === "releve") {
-    return registrationRelevePresaleEndsAt;
-  }
   if (eventId === "orizaba-2027") {
     return registrationOrizabaInscriptionPresaleEndsAt;
+  }
+  if (priceKey === "releve") {
+    return registrationRelevePresaleEndsAt;
   }
 
   return registrationInscriptionPresaleEndsAt;

@@ -1,5 +1,6 @@
 import { ArrowRight, Clock3, FileText, RefreshCw, SlidersHorizontal, Target } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { primavera2027AerialGenres, primavera2027Divisions } from "../../data/convocatoriaPrimavera2027";
 import { assets } from "../../data/homeContent";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
@@ -66,7 +67,7 @@ type RulesContent = {
   processCards: RulesProcessCard[];
 };
 
-const aerialRegulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-aerial.pdf";
+const convocatoria2027PdfHref = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 const aerialObligatoriosPdfHref = "/assets/niveles-obligatorios-aerial-otono-2026.pdf";
 
 const motionRuleCards: RuleCard[] = [
@@ -181,8 +182,8 @@ const judgingProcessCards: RulesProcessCard[] = [
 const aerialLevelCards: RulesInfoCard[] = [
   {
     icon: FileText,
-    title: "Telas, aro y open aéreos",
-    text: "Los géneros aéreos se dividen por niveles, y a cada nivel le corresponden obligatorios específicos.",
+    title: "Géneros aéreos",
+    text: "Cada aparato en competencia se organiza por niveles y obligatorios específicos cuando corresponde.",
   },
   {
     icon: Target,
@@ -248,7 +249,7 @@ const rulesContent: Record<RulesModality, RulesContent> = {
     heroEyebrow: "MODALIDAD",
     heroTitle: { text: "Levitate", accent: "Aerial" },
     heroIntro: [
-      "Evaluación clara para telas, aro y propuestas open.",
+      "Evaluación clara para los nueve géneros Aerial de la convocatoria Primavera 2027.",
       "Técnica, ejecución y performance se leen de acuerdo con aparato, división y nivel.",
     ],
     heroImage: assets.communityAerial,
@@ -269,21 +270,6 @@ const rulesContent: Record<RulesModality, RulesContent> = {
   },
 };
 
-const aerialCompetitionGenres = [
-  {
-    title: "Tela",
-    text: "Secuencias suspendidas en tela con amarres, escaladas, figuras, transiciones y caídas acrobáticas.",
-  },
-  {
-    title: "Aro",
-    text: "Trabajo sobre un aro aéreo en el que se trabaja equilibrio, líneas corporales, control y presencia aérea.",
-  },
-  {
-    title: "Open",
-    text: "Propuestas en aparatos alternativos o fusiones circenses que no pertenecen a las categorías anteriores.",
-  },
-];
-
 const aerialCategories = [
   {
     title: "Un mismo aparato",
@@ -295,15 +281,6 @@ const aerialCategories = [
     text: "Cada participante trabaja en su propio aparato durante la presentación.",
     formats: ["Solo", "Dúo", "Trío"],
   },
-];
-
-const aerialDivisions = [
-  { division: "Baby", ages: "Hasta los 6 años", soloDuoTrioTime: "2:00 - 3:00" },
-  { division: "Petite", ages: "De 7 a 10 años", soloDuoTrioTime: "2:00 - 3:00" },
-  { division: "Junior", ages: "De 11 a 13 años", soloDuoTrioTime: "2:30 - 3:30" },
-  { division: "Teen", ages: "De 14 a 17 años", soloDuoTrioTime: "2:30 - 3:30" },
-  { division: "Senior", ages: "18 años en adelante.", soloDuoTrioTime: "2:30 - 3:30" },
-  { division: "Legacy", ages: "+40 años Amateur", soloDuoTrioTime: "2:00 - 3:00" },
 ];
 
 const aerialLevels = [
@@ -353,7 +330,7 @@ function AerialProgram() {
           <h3>Aparatos en competencia.</h3>
         </div>
         <div className="rules-aerial-genre-grid">
-          {aerialCompetitionGenres.map((genre) => (
+          {primavera2027AerialGenres.map((genre) => (
             <article className="rules-aerial-genre-card" key={genre.title}>
               <h4>{genre.title}</h4>
               <p>{genre.text}</p>
@@ -395,7 +372,7 @@ function AerialProgram() {
             <span role="columnheader">Edades</span>
             <span role="columnheader">Tiempo de ejecución solos - dúos - tríos</span>
           </div>
-          {aerialDivisions.map((item) => (
+          {primavera2027Divisions.map((item) => (
             <div className="rules-aerial-division-table__row" role="row" key={item.division}>
               <strong role="cell" data-label="División">
                 {item.division}
@@ -404,7 +381,7 @@ function AerialProgram() {
                 {item.ages}
               </span>
               <span role="cell" data-label="Solos - dúos - tríos">
-                {item.soloDuoTrioTime}
+                {item.time}
               </span>
             </div>
           ))}
@@ -549,11 +526,11 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
           {modality === "aerial" ? (
             <a
               className="rules-hero__download"
-              download="REGLAMENTO LEVITATE PRIMAVERA 2026 - AERIAL.pdf"
-              href={aerialRegulationsPdfHref}
+              download="CONVOCATORIA LEVITATE PRIMAVERA 2027.pdf"
+              href={convocatoria2027PdfHref}
             >
               <FileText aria-hidden="true" size={18} />
-              <span>PDF de reglamento</span>
+              <span>Convocatoria 2027</span>
             </a>
           ) : null}
         </div>

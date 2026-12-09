@@ -23,8 +23,8 @@ const venues = [
     href: "/sedes/orizaba",
   },
   {
-    title: "CDMX",
-    city: "Lugar por definir",
+    title: "Nuevo Teatro Silvia Pinal",
+    city: "Ciudad de México",
     date: "16, 17 y 18 de abril 2027",
     image: "/assets/sedes-cdmx-angel-independencia.jpg",
     href: "/sedes/cdmx",

@@ -1,48 +1,10 @@
 import { FileText } from "lucide-react";
+import { primavera2027Divisions, primavera2027MotionGenres } from "../../data/convocatoriaPrimavera2027";
 import { assets } from "../../data/homeContent";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
-const regulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-motion.pdf";
-
-const motionGenres = [
-  {
-    title: "Acrojazz",
-    text: "Fusiona jazz técnico y acrobacias contemporáneas para crear coreografías de alto impacto visual.",
-  },
-  {
-    title: "Ballet",
-    text: "Técnica clásica, postura, líneas tradicionales y precisión escénica.",
-  },
-  {
-    title: "Jazz",
-    text: "Estilo libre y expresivo con energía, dinámica, técnica y versatilidad.",
-  },
-  {
-    title: "Folklore",
-    text: "Danzas tradicionales que representan identidad, raíces, cultura y presencia escénica.",
-  },
-  {
-    title: "Contemporáneo",
-    text: "Movimiento libre, emocional y técnico con fluidez, intención y propuesta creativa.",
-  },
-  {
-    title: "Urbanos",
-    text: "Incluye street jazz, commercial, hip hop, waacking, heels, house y fusiones urbanas.",
-  },
-  {
-    title: "Lírico",
-    text: "Combina técnica, musicalidad e interpretación para contar una historia desde el movimiento.",
-  },
-  {
-    title: "Belly Dance",
-    text: "Danza oriental con control corporal, aislamientos, musicalidad y presencia.",
-  },
-  {
-    title: "Open",
-    text: "Para propuestas que integran estilos, lenguajes o fusiones fuera de un género único.",
-  },
-];
+const convocatoria2027PdfHref = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 
 const motionCategories = [
   {
@@ -65,15 +27,6 @@ const motionCategories = [
     text: "Cuatro o más participantes integran una coreografía colectiva.",
     formats: ["4+ participantes"],
   },
-];
-
-const motionDivisions = [
-  { division: "Baby", ages: "Hasta los 6 años", soloDuoTrioTime: "2:00 - 3:00", groupTime: "2:00 - 4:00" },
-  { division: "Petite", ages: "De 7 a 10 años", soloDuoTrioTime: "2:00 - 3:00", groupTime: "2:00 - 4:00" },
-  { division: "Junior", ages: "De 11 a 13 años", soloDuoTrioTime: "2:30 - 3:30", groupTime: "2:30 - 4:00" },
-  { division: "Teen", ages: "De 14 a 17 años", soloDuoTrioTime: "2:30 - 3:30", groupTime: "2:30 - 4:00" },
-  { division: "Senior", ages: "18 años en adelante.", soloDuoTrioTime: "2:30 - 3:30", groupTime: "2:30 - 4:00" },
-  { division: "Legacy", ages: "+40 años Amateur", soloDuoTrioTime: "2:00 - 3:00", groupTime: "2:00 - 4:00" },
 ];
 
 const motionMusicRequirements = [
@@ -104,9 +57,9 @@ export function MotionGenresPage() {
             <span className="rules-title__line">Levitate </span>
             <span className="rules-title__accent">Motion</span>
           </h1>
-          <a className="rules-hero__download" download="REGLAMENTO LEVITATE PRIMAVERA 2026 - MOTION.pdf" href={regulationsPdfHref}>
+          <a className="rules-hero__download" download="CONVOCATORIA LEVITATE PRIMAVERA 2027.pdf" href={convocatoria2027PdfHref}>
             <FileText aria-hidden="true" size={18} />
-            <span>PDF de reglamento</span>
+            <span>Convocatoria 2027</span>
           </a>
         </div>
 
@@ -126,7 +79,7 @@ export function MotionGenresPage() {
             <h3>Estilos en competencia.</h3>
           </div>
           <div className="rules-aerial-genre-grid motion-program__genre-grid">
-            {motionGenres.map((genre) => (
+            {primavera2027MotionGenres.map((genre) => (
               <article className="rules-aerial-genre-card" key={genre.title}>
                 <h4>{genre.title}</h4>
                 <p>{genre.text}</p>
@@ -162,14 +115,13 @@ export function MotionGenresPage() {
             <p className="rules-aerial-kicker">Divisiones</p>
             <h3>Rangos por edad.</h3>
           </div>
-          <div className="rules-aerial-division-table rules-aerial-division-table--with-groups" role="table" aria-label="Divisiones por edad">
+          <div className="rules-aerial-division-table" role="table" aria-label="Divisiones por edad y tiempo de ejecución">
             <div className="rules-aerial-division-table__head" role="row">
               <span role="columnheader">División</span>
               <span role="columnheader">Edades</span>
-              <span role="columnheader">Tiempo de ejecución solos - dúos - tríos</span>
-              <span role="columnheader">Tiempo de ejecución grupos</span>
+              <span role="columnheader">Tiempo de ejecución</span>
             </div>
-            {motionDivisions.map((item) => (
+            {primavera2027Divisions.map((item) => (
               <div className="rules-aerial-division-table__row" role="row" key={item.division}>
                 <strong role="cell" data-label="División">
                   {item.division}
@@ -177,11 +129,8 @@ export function MotionGenresPage() {
                 <span role="cell" data-label="Edades">
                   {item.ages}
                 </span>
-                <span role="cell" data-label="Solos - dúos - tríos">
-                  {item.soloDuoTrioTime}
-                </span>
-                <span role="cell" data-label="Grupos">
-                  {item.groupTime}
+                <span role="cell" data-label="Tiempo de ejecución">
+                  {item.time}
                 </span>
               </div>
             ))}
