@@ -37,7 +37,6 @@ type RegistrationPath = {
 
 type InscriptionCost = {
   category: string;
-  categoryLines?: string[];
   presale: string;
   normal: string;
 };
@@ -186,7 +185,6 @@ const inscriptionCosts: InscriptionCost[] = [
   { category: "Grupo", presale: "$800 MXN", normal: "$1,000 MXN" },
   {
     category: "Maestros Relevé",
-    categoryLines: ["Maestros", "Relevé"],
     presale: isReleveHotPresaleActive() ? releveHotPresalePrice : relevePresalePrice,
     normal: "$1,500 MXN",
   },
@@ -474,56 +472,45 @@ export function InscripcionesPage() {
       ) : null}
 
       <section className="inscripciones-pricing" id="costos" aria-labelledby="inscripciones-pricing-title">
-        <div className="inscripciones-section-head">
-          <h2 id="inscripciones-pricing-title">Costos <em>Oficiales</em></h2>
-          <p className="inscripciones-pricing-note">Costo por participante.</p>
-        </div>
+        <div className="inscripciones-pricing__layout">
+          <div>
+            <h2 id="inscripciones-pricing-title">Costos <em>oficiales</em></h2>
+            <table className="inscripciones-pricing__table">
+              <caption>Precios por participante en MXN</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Preventa</th>
+                  <th scope="col">Normal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inscriptionCosts.map((cost) => (
+                  <tr key={cost.category}>
+                    <th scope="row">{cost.category}</th>
+                    <td>{cost.presale.replace(/ MXN$/, "")}</td>
+                    <td>{cost.normal.replace(/ MXN$/, "")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-        <div className="inscripciones-cost-grid">
-          <article className="inscripciones-cost-card">
-            <div className="inscripciones-cost-table" aria-label="Costos por participante y categoría">
-              <div className="inscripciones-cost-table__head" aria-hidden="true">
-                <span>Categoría</span>
-                <span>Preventa</span>
-                <span>Normal</span>
-              </div>
-              {inscriptionCosts.map((cost) => (
-                <div className="inscripciones-cost-row" key={cost.category}>
-                  <strong
-                    aria-label={cost.category}
-                    className={cost.categoryLines ? "inscripciones-cost-category--stacked" : undefined}
-                  >
-                    {cost.categoryLines
-                      ? cost.categoryLines.map((line) => <span key={line}>{line}</span>)
-                      : cost.category}
-                  </strong>
-                  <span>{cost.presale}</span>
-                  <span>{cost.normal}</span>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="inscripciones-cost-card inscripciones-cost-card--info">
-            <div>
-              <span className="inscripciones-cost-card__eyebrow">Descuento</span>
-              <h3>Participaciones adicionales al 50%.</h3>
+          <div className="inscripciones-pricing__details">
+            <div className="inscripciones-pricing__discount">
+              <h3><em>50%</em> de descuento</h3>
               <p>
-                Si te registras en varias coreografías, el sistema ordenará tus inscripciones de mayor a menor costo. El
-                descuento del 50% se aplicará automáticamente a tu <strong>2ª, 4ª, 6ª inscripción y a las siguientes
-                participaciones en posición par</strong>. ¡Así de fácil!
+                Ordenamos tus coreografías de mayor a menor costo. El descuento se aplica
+                automáticamente a cada participación par, empezando por la segunda.
               </p>
             </div>
-
-            <div>
-              <span className="inscripciones-cost-card__eyebrow">¿Qué incluye la inscripción?</span>
+            <div className="inscripciones-pricing__includes">
+              <h3>Tu inscripción incluye</h3>
               <ul>
-                {inscriptionIncludes.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
+                {inscriptionIncludes.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </div>
-          </article>
+          </div>
         </div>
 
         <aside className="inscripciones-presale-note" aria-label="Vigencia de preventa">
