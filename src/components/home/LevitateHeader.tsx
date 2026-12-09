@@ -165,7 +165,7 @@ const pillMenuSections: PillMenuSection[] = [
   {
     title: "Tienda Oficial",
     links: [
-      { label: "Taquilla · cerrada", disabled: true },
+      { label: "Taquilla", href: "/taquilla" },
       { label: "Fotografía y video", href: "/tienda/foto-video" },
     ],
   },
