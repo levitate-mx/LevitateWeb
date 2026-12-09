@@ -32,13 +32,7 @@ footer.levitate-footer {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
 }
-.levitate-footer .levitate-footer__brand {
-  justify-self: start;
-  color: var(--ed-paper);
-  font: 400 italic clamp(2.4rem, 4.5vw, 5rem)/.95 var(--font-brand);
-  letter-spacing: -.075em;
-}
-.levitate-footer__brand sup { font: 400 .25em/1 var(--font-body); letter-spacing: normal; vertical-align: top; }
+.levitate-footer .levitate-footer__brand { justify-self: start; }
 .levitate-footer .levitate-footer__contact,
 .levitate-footer .levitate-footer__socials a {
   color: var(--ed-paper);

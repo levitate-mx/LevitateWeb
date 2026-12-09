@@ -14,9 +14,13 @@ export function LevitateFooter(_props: LevitateFooterProps) {
   return (
     <footer className="levitate-footer" aria-label="Contacto Levitate">
       <div className="levitate-footer__inner">
-        <p className="levitate-footer__brand">
-          LevitateMX<sup>®</sup>
-        </p>
+        <img
+          className="levitate-footer__brand"
+          src="/assets/levitate-logo-mx.png"
+          alt="Levitate MX"
+          width={1400}
+          height={424}
+        />
 
         <a className="levitate-footer__contact" href={`mailto:${contactEmail}`}>{contactEmail}</a>
 

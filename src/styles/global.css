@@ -10951,18 +10951,12 @@ button {
 }
 
 .levitate-footer__brand {
+  display: block;
   justify-self: center;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 1rem;
-  font-weight: 850;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.levitate-footer__brand sup {
-  font-size: 0.52em;
-  line-height: 0;
+  width: clamp(150px, 17vw, 244px);
+  max-width: 100%;
+  height: auto;
+  filter: brightness(0) invert(1);
 }
 
 .levitate-footer__contact {
