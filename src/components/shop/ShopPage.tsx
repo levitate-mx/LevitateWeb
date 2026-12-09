@@ -1,5 +1,6 @@
 import type { ChangeEvent, FormEvent } from "react";
 import {
+  ArrowDown,
   ArrowRight,
   Camera,
   CalendarDays,
@@ -1072,7 +1073,7 @@ function getShopModeFromHash() {
   }
 
   const normalizedHash = window.location.hash.toLowerCase();
-  return normalizedHash === "#boletos" || normalizedHash === "#taquilla" ? "tickets" : "media";
+  return ["#boletos", "#taquilla", "#catalogo-boletos"].includes(normalizedHash) ? "tickets" : "media";
 }
 
 function useShopMode(initialMode?: ShopMode) {
@@ -1657,9 +1658,10 @@ function TicketShopPage({
 
   const renderBoxOfficeIntro = () => (
     <section className="ticket-shop-how ticket-shop-how--intro" aria-labelledby="ticket-shop-title">
-      <div>
+      <div className="shop-cover">
         {salesClosed ? <p>Venta de boletos cerrada</p> : null}
-        <h1 id="ticket-shop-title">Taquilla Oficial.</h1>
+        <h1 id="ticket-shop-title">Taquilla <em>Oficial.</em></h1>
+        <a className="shop-cover__link" href="#catalogo-boletos">Ver boletos <ArrowDown aria-hidden="true" size={16} /></a>
       </div>
       {salesClosed ? null : (
         <div className="ticket-shop-how__grid">
@@ -1912,7 +1914,7 @@ function TicketShopPage({
               )}
             </section>
 
-            <section className="ticket-shop-products" aria-label="Tipos de boleto">
+            <section className="ticket-shop-products" id="catalogo-boletos" aria-label="Tipos de boleto">
               {ticketProducts.map((product) => (
                 <article className="ticket-shop-product" key={product.id}>
                   <div className="ticket-shop-product__copy">
@@ -2619,8 +2621,9 @@ function PhotoVideoShopPage() {
 
   const renderIntro = () => (
     <section className="ticket-shop-how ticket-shop-how--intro media-shop-how--intro" aria-labelledby="media-shop-title">
-      <div>
-        <h1 id="media-shop-title">Fotografía y Video.</h1>
+      <div className="shop-cover">
+        <h1 id="media-shop-title">Fotografía <em>y Video.</em></h1>
+        <a className="shop-cover__link" href="#catalogo-foto-video">Ver paquetes <ArrowDown aria-hidden="true" size={16} /></a>
       </div>
       <div className="ticket-shop-how__grid">
         <article>
@@ -2792,7 +2795,7 @@ function PhotoVideoShopPage() {
               </div>
             </section>
 
-            <section className="ticket-shop-products media-shop-products" aria-label="Tipos de paquete de fotografía y video">
+            <section className="ticket-shop-products media-shop-products" id="catalogo-foto-video" aria-label="Tipos de paquete de fotografía y video">
               {mediaProducts.map((product) => (
                 <article className="ticket-shop-product media-shop-product" key={product.id}>
                   <div className="ticket-shop-product__copy">

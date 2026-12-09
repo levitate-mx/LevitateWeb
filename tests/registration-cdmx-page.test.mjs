@@ -35,7 +35,8 @@ test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open acad
   assert.match(header, /label: "CDMX", href: "\/sedes\/cdmx"/);
   assert.match(events, /slug: "cdmx"/);
   assert.match(events, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
-  assert.match(footer, /href="\/creditos-de-imagen\.html"/);
+  assert.doesNotMatch(footer, /creditos-de-imagen\.html/);
+  assert.match(sede, /<a href="\/creditos-de-imagen\.html">Fotografía de Carl Campbell/);
   assert.match(imageCredits, /Carl Campbell/);
   assert.match(imageCredits, /creativecommons\.org\/licenses\/by-sa\/2\.0/);
   assert.match(imageCredits, /File:Monumental_Reforma_\(1\)_\(10225717804\)\.jpg/);

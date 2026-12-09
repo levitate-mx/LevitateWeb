@@ -24,7 +24,6 @@ import { assets } from "../../data/homeContent";
 import { useRegistrationPolicy } from "../../data/registrationPolicy";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-import { WorkshopSchedule } from "../workshops/WorkshopSchedule";
 
 type CompetitionBlockDay = {
   heading: string;
@@ -70,7 +69,6 @@ type SedeContent = {
   aerialGenres: string[];
   competitionBlocks?: CompetitionBlockDay[];
   competitionBlockLegend?: CompetitionBlockLegendItem[];
-  hasWorkshops?: boolean;
   hotel?: HotelFeature;
   jury?: JuryMember[];
 };
@@ -175,7 +173,6 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
       { range: "Bloques 1-3", label: "Motion", tone: "motion" },
       { range: "Bloques 4-7", label: "Aerial", tone: "aerial" },
     ],
-    hasWorkshops: true,
     hotel: {
       name: "City Express Plus Mundo E by Marriott",
       image: "/assets/hotel-city-express-mundo-e.png",
@@ -401,7 +398,7 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
   }, []);
 
   return (
-    <main className="sedes-page">
+    <main className="sedes-page editorial-event">
       <section className="sedes-hero">
         <LevitateHeader activeLabel="Convocatoria" useRootLinks variant="pill" />
         <img className={`sedes-hero__image sedes-hero__image--${venueKey}`} src={venue.heroImage} alt="" aria-hidden="true" />
@@ -445,6 +442,9 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
                   Ver en Google Maps <ArrowUpRight aria-hidden="true" size={15} />
                 </a>
               ) : null}
+              {venueKey === "cdmx" ? (
+                <a href="/creditos-de-imagen.html">Fotografía de Carl Campbell</a>
+              ) : null}
             </article>
             <article>
               <CalendarDays aria-hidden="true" size={24} />
@@ -478,7 +478,7 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
 
             <div className="sedes-modality-choice__center">
               <p className="sedes-kicker">Modalidades</p>
-              <h2>Elige tu forma de competir.</h2>
+              <h2>Elige tu forma de <em>competir.</em></h2>
             </div>
 
             <a
@@ -613,8 +613,6 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
           </section>
         ) : null}
       </div>
-
-      {venue.hasWorkshops ? <WorkshopSchedule /> : null}
 
       {juryLineup.length ? (
         <section className="sedes-light-section sedes-jury">

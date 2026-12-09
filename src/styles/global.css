@@ -11006,31 +11006,10 @@ button {
   transition: color 180ms ease;
 }
 
-.levitate-footer__credits {
-  grid-column: 1 / -1;
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-self: center;
-  padding: 8px 12px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  text-decoration: none;
-  transition: color 180ms ease;
-}
-
 .levitate-footer__contact:hover,
 .levitate-footer__contact:focus-visible,
 .levitate-footer__socials a:hover,
 .levitate-footer__socials a:focus-visible {
-  color: var(--lev-pink);
-}
-
-.levitate-footer__credits:hover,
-.levitate-footer__credits:focus-visible {
   color: var(--lev-pink);
 }
 
@@ -18247,15 +18226,6 @@ button {
   color: var(--home-ink);
 }
 
-.levitate-home-redesign .levitate-pill-menu__links section.is-current > .levitate-pill-menu__heading::after {
-  width: 7px;
-  height: 7px;
-  margin-left: 12px;
-  border-radius: 999px;
-  background: var(--home-pink);
-  content: "";
-}
-
 .levitate-home-redesign .levitate-pill-menu__heading:hover,
 .levitate-home-redesign .levitate-pill-menu__heading:focus-visible {
   color: var(--home-ink);
@@ -18662,19 +18632,6 @@ button {
   font-weight: 860;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.levitate-home-hero .levitate-home-eyebrow {
-  margin-bottom: 20px;
-  padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: rgba(5, 5, 5, 0.58);
-  color: #ff86bc;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(12px) saturate(1.1);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
 }
 
 .levitate-home-hero h1,
@@ -19162,6 +19119,14 @@ button {
   color: var(--home-pink);
 }
 
+.levitate-home-sponsors__contact {
+  --home-button-border: var(--home-ink);
+  --home-button-color: #fff;
+  --home-button-surface: var(--home-ink);
+  --home-button-shadow: none;
+  justify-self: start;
+}
+
 .levitate-home-sponsors__copy h2 {
   max-width: 620px;
   margin: 0;
@@ -19534,12 +19499,6 @@ button {
   .levitate-home-hero__inner {
     padding-top: 84px;
     padding-bottom: 20px;
-  }
-
-  .levitate-home-hero .levitate-home-eyebrow {
-    margin-bottom: 12px;
-    padding: 6px 10px;
-    font-size: 0.82rem;
   }
 
   .levitate-home-hero h1 {
@@ -30879,6 +30838,7 @@ button {
 .sedes-hero,
 .inscripciones-hero,
 .shop-hero,
+.shop-cover,
 .ticket-shop-pause {
   width: 100%;
   min-height: var(--levitate-hero-screen);
@@ -33893,6 +33853,122 @@ button {
   margin-top: 0;
 }
 
+.workshops-page.levitate-home-redesign .workshops-coming-soon {
+  padding-top: 0;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__inner {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 0.46fr);
+  gap: clamp(42px, 8vw, 120px);
+  align-items: end;
+  width: min(100%, 1180px);
+  min-height: clamp(460px, 46vw, 620px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: clamp(38px, 7vw, 88px);
+  background:
+    radial-gradient(circle at 82% 18%, rgba(87, 189, 209, 0.2), transparent 28%),
+    radial-gradient(circle at 16% 88%, rgba(231, 70, 151, 0.18), transparent 34%),
+    #09090b;
+  color: #fff;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__inner::after {
+  position: absolute;
+  z-index: -1;
+  right: -0.08em;
+  bottom: -0.2em;
+  color: rgba(255, 255, 255, 0.035);
+  content: "2027";
+  font-family: var(--font-body);
+  font-size: clamp(13rem, 25vw, 26rem);
+  font-weight: 760;
+  letter-spacing: -0.09em;
+  line-height: 0.78;
+  pointer-events: none;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__copy,
+.workshops-page.levitate-home-redesign .workshops-coming-soon__status {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__copy .workshops-kicker {
+  color: var(--levitate-pink-display);
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__copy h2 {
+  max-width: 760px;
+  margin: 18px 0 0;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: clamp(4.1rem, 7.2vw, 7.4rem);
+  font-weight: 580;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__copy > p:not(.workshops-kicker) {
+  max-width: 610px;
+  margin: 28px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.05rem;
+  font-weight: 520;
+  line-height: 1.58;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__status {
+  display: grid;
+  justify-self: end;
+  width: min(100%, 330px);
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: clamp(24px, 3.2vw, 38px);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(1.12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.12);
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__status span,
+.workshops-page.levitate-home-redesign .workshops-coming-soon__status small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.72rem;
+  font-weight: 760;
+  letter-spacing: 0.14em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.workshops-page.levitate-home-redesign .workshops-coming-soon__status strong {
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: clamp(4.9rem, 8vw, 8rem);
+  font-weight: 620;
+  letter-spacing: -0.07em;
+  line-height: 0.86;
+}
+
+@media (max-width: 900px) {
+  .workshops-page.levitate-home-redesign .workshops-coming-soon__inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+  }
+
+  .workshops-page.levitate-home-redesign .workshops-coming-soon__status {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
 .workshops-page.levitate-home-redesign .workshops-experience {
   position: relative;
   isolation: isolate;
@@ -34095,6 +34171,15 @@ button {
   .workshops-page.levitate-home-redesign .workshops-venue-card__content,
   .workshops-page.levitate-home-redesign .workshops-experience__copy {
     padding: 24px;
+  }
+
+  .workshops-page.levitate-home-redesign .workshops-coming-soon__inner {
+    gap: 42px;
+    padding: 34px 24px;
+  }
+
+  .workshops-page.levitate-home-redesign .workshops-coming-soon__copy h2 {
+    font-size: clamp(3.25rem, 14vw, 4.5rem);
   }
 
   .workshops-page.levitate-home-redesign .workshops-intro__copy,
@@ -41510,7 +41595,7 @@ button {
   --hof-muted: #76726e;
   --hof-line: rgba(40, 39, 37, 0.14);
   --hof-blue: #6fa8b5;
-  --hof-pink: var(--levitate-pink-functional);
+  --hof-pink: #df4d94;
   background: var(--hof-paper);
   color: var(--hof-ink);
 }
@@ -41521,7 +41606,7 @@ button {
 }
 
 .levitate-hof {
-  --hof-info-width: 31%;
+  --hof-info-width: 25%;
   position: relative;
   display: grid;
   grid-template-columns: var(--hof-info-width) minmax(0, 1fr);
@@ -41533,7 +41618,6 @@ button {
   background: var(--hof-paper);
   color: var(--hof-ink);
   isolation: isolate;
-  scroll-margin-top: 84px;
 }
 
 .levitate-hof::before {
@@ -41650,45 +41734,6 @@ button {
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-
-.levitate-hof__page-intro {
-  display: grid;
-  gap: 10px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--hof-line);
-}
-
-.levitate-hof__page-intro h1 {
-  margin: 0;
-  color: var(--hof-ink);
-  font-family: var(--font-body);
-  font-size: clamp(2.25rem, 3vw, 3.7rem);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 0.92;
-}
-
-.levitate-hof__page-intro p {
-  margin: 0;
-  color: var(--hof-muted);
-  font-size: 0.94rem;
-  font-weight: 540;
-  line-height: 1.42;
-}
-
-.levitate-hof__selection {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-
-.levitate-hof__counter {
-  color: var(--hof-pink);
-  font-size: 0.73rem;
-  font-weight: 820;
-  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
@@ -41831,7 +41876,6 @@ button {
   cursor: pointer;
   box-shadow: 0 18px 58px rgba(40, 39, 37, 0.06);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
-  scroll-snap-align: start;
 }
 
 .levitate-hof-archive__card:hover,
@@ -41969,7 +42013,6 @@ button {
 }
 
 .levitate-scholarships__select,
-.levitate-scholarships__edition,
 .levitate-scholarships__download {
   min-height: 52px;
   border: 1px solid rgba(41, 40, 38, 0.14);
@@ -41978,16 +42021,6 @@ button {
   box-shadow:
     0 18px 50px rgba(40, 39, 37, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.86);
-}
-
-.levitate-scholarships__edition {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 24px;
-  color: var(--hof-ink);
-  font-family: var(--font-body);
-  font-size: 0.94rem;
-  font-weight: 760;
 }
 
 .levitate-scholarships__select {
@@ -42049,7 +42082,7 @@ button {
   }
 
   .levitate-hof {
-    --hof-info-width: 38%;
+    --hof-info-width: 34%;
   }
 
   .levitate-hof__content {
@@ -42100,28 +42133,15 @@ button {
     box-shadow: 0 -18px 48px rgba(40, 39, 37, 0.1);
   }
 
-  .levitate-hof__page-intro h1 {
-    font-size: clamp(2.5rem, 12vw, 3.8rem);
-  }
-
   .levitate-hof-archive,
   .levitate-scholarships {
     padding-right: 20px;
     padding-left: 20px;
   }
 
+  .levitate-hof-archive__grid,
   .levitate-scholarships__actions {
     grid-template-columns: 1fr;
-  }
-
-  .levitate-hof-archive__grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(270px, 82vw);
-    overflow-x: auto;
-    padding-bottom: 12px;
-    scroll-snap-type: inline mandatory;
-    overscroll-behavior-inline: contain;
   }
 
   .levitate-hof-archive__head h2,

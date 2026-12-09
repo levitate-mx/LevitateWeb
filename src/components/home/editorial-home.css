@@ -1,9 +1,4 @@
 .ed-home {
-  --ed-ink: #101014;
-  --ed-paper: #f4f0e8;
-  --ed-pink: #f19dbf;
-  --ed-gutter: clamp(24px, 6.5vw, 118px);
-  --ed-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   background: var(--ed-ink);
   color: var(--ed-paper);
   font-family: var(--font-body);
@@ -74,7 +69,7 @@
   margin: 0;
   max-width: 12em;
   font-family: var(--font-body);
-  font-size: clamp(3.25rem, 6.3vw, var(--levitate-hero-title-size));
+  font-size: var(--ed-title);
   font-weight: 370;
   letter-spacing: -0.064em;
   line-height: 0.98;
@@ -133,7 +128,7 @@
 .ed-home :where(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
 .ed-venues {
-  --ed-venue-accent: #8c3d60;
+  --ed-venue-accent: var(--ed-rose);
   background: var(--ed-paper);
   color: var(--ed-ink);
   padding: clamp(64px, 8vw, 150px) var(--ed-gutter) clamp(72px, 10vw, 180px);
@@ -184,17 +179,15 @@
 .ed-home .ed-venue__open { display: inline-flex; align-items: center; gap: 12px; margin-top: 20px; }
 .ed-venue__link:hover .ed-venue__open { color: var(--ed-venue-accent); }
 .ed-venue__credit { display: inline-block; padding-block: 10px; color: #635960; font-size: .7rem; text-underline-offset: 3px; }
-.ed-home .levitate-footer__credits { display: none; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .ed-venue__link:hover img { transform: scale(1.027); }
 }
 
 @media (max-width: 700px) {
-  .ed-home { --ed-gutter: clamp(20px, 6vw, 36px); }
   .ed-cover__media img { object-position: 50% 35%; }
   .ed-cover::after { background: linear-gradient(to top, rgba(9,8,11,.88), rgba(9,8,11,.55) 22%, transparent 58%); }
   .ed-cover__layout { display: grid; gap: 14px; padding-top: 116px; padding-bottom: var(--levitate-hero-bottom-pad); }
-  .ed-home .ed-cover h1 { max-width: 8em; font-size: clamp(2.8rem, 11.8vw, var(--levitate-hero-title-size)); }
+  .ed-home .ed-cover h1 { max-width: 8em; }
   .ed-cover__copy { min-width: 0; }
   .ed-cover__actions { gap: 16px; margin-top: 22px; }
   .ed-home .ed-cover__season { margin-bottom: 14px; }

@@ -228,7 +228,7 @@ const rulesContent: Record<RulesModality, RulesContent> = {
       "En Levitate, cada presentación es evaluada por jueces especializados bajo un sistema justo, transparente y estandarizado.",
       "Conoce los criterios de evaluación.",
     ],
-    heroImage: assets.competition,
+    heroImage: assets.communityFolkStage,
     carouselLabel: "Pilares de evaluación Motion",
     carouselRail: "Desliza",
     ruleCards: motionRuleCards,
@@ -327,12 +327,12 @@ function AerialProgram() {
       <div className="rules-aerial-program__section rules-aerial-program__section--genres">
         <div className="rules-aerial-program__heading">
           <p className="rules-aerial-kicker">Géneros que participan</p>
-          <h3>Aparatos en competencia.</h3>
+          <h2>Aparatos en competencia.</h2>
         </div>
         <div className="rules-aerial-genre-grid">
           {primavera2027AerialGenres.map((genre) => (
             <article className="rules-aerial-genre-card" key={genre.title}>
-              <h4>{genre.title}</h4>
+              <h3>{genre.title}</h3>
               <p>{genre.text}</p>
             </article>
           ))}
@@ -342,13 +342,13 @@ function AerialProgram() {
       <div className="rules-aerial-program__section rules-aerial-program__section--categories">
         <div className="rules-aerial-program__heading">
           <p className="rules-aerial-kicker">Categorías</p>
-          <h3>Formatos de participación.</h3>
+          <h2>Formatos de participación.</h2>
         </div>
         <div className="rules-aerial-category-grid">
           {aerialCategories.map((category) => (
             <article className="rules-aerial-category-card" key={category.title}>
               <div>
-                <h4>{category.title}</h4>
+                <h3>{category.title}</h3>
                 <p>{category.text}</p>
               </div>
               <ul aria-label={`Formatos de ${category.title}`}>
@@ -364,7 +364,7 @@ function AerialProgram() {
       <div className="rules-aerial-program__section rules-aerial-program__section--divisions">
         <div className="rules-aerial-program__heading">
           <p className="rules-aerial-kicker">Divisiones</p>
-          <h3>Rangos por edad.</h3>
+          <h2>Rangos por edad.</h2>
         </div>
         <div className="rules-aerial-division-table" role="table" aria-label="Divisiones por edad">
           <div className="rules-aerial-division-table__head" role="row">
@@ -391,7 +391,7 @@ function AerialProgram() {
       <div className="rules-aerial-program__section rules-aerial-program__section--levels" id="niveles-aerial">
         <div className="rules-aerial-program__heading">
           <p className="rules-aerial-kicker">Niveles y obligatorios</p>
-          <h3>Niveles técnicos.</h3>
+          <h2>Niveles técnicos.</h2>
         </div>
         <div className="rules-aerial-levels">
           <div className="rules-aerial-levels__copy">
@@ -429,7 +429,7 @@ function AerialProgram() {
       <div className="rules-aerial-program__section rules-aerial-program__section--music">
         <div className="rules-aerial-program__heading">
           <p className="rules-aerial-kicker">Entrega</p>
-          <h3>Música.</h3>
+          <h2>Música.</h2>
         </div>
         <ul className="rules-aerial-music-list">
           {aerialMusicRequirements.map((requirement) => (
@@ -518,7 +518,7 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
   }, []);
 
   return (
-    <main className={`rules-page ${content.className}${homeIdentityClass}`}>
+    <main className={`ed-guide rules-page ${content.className}${homeIdentityClass}`}>
       <LevitateHeader activeLabel="Modalidades" useRootLinks variant="pill" />
 
       <section className="rules-hero">
@@ -548,7 +548,7 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
         ) : null}
 
         <div className="rules-hero__mark" aria-hidden="true">
-          <img src={content.heroImage} alt="" />
+          <img src={content.heroImage} alt="" fetchPriority="high" />
           <div>
             <span>Levitate MX</span>
             <strong>L</strong>

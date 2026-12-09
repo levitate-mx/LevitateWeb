@@ -590,7 +590,7 @@ export function PremiationPage() {
     useDeferredDecorativeVideo<HTMLElement>("0px");
 
   return (
-    <main className="premiation-page premiation-page--modern levitate-home-redesign">
+    <main className="premiation-page premiation-page--modern levitate-home-redesign editorial-event">
       <section className={`premiation-hero${shouldRenderHeroVideo ? "" : " is-video-loading"}`} id="inicio" ref={heroVideoRef}>
         <div className="levitate-video-fallback" aria-hidden="true" />
         {shouldRenderHeroVideo ? (
@@ -611,7 +611,7 @@ export function PremiationPage() {
         <LevitateHeader activeLabel="Premiación" useRootLinks variant="pill" />
         <div className="premiation-hero__content">
           <p className="premiation-eyebrow">Premiación</p>
-          <h1>Reconocemos tu talento.</h1>
+          <h1>Reconocemos tu <em>talento.</em></h1>
         </div>
       </section>
 
@@ -619,7 +619,7 @@ export function PremiationPage() {
         <div className="premiation-modern-shell">
           <header className="premiation-modern-system__intro">
             <p className="premiation-eyebrow">Sistema de evaluación</p>
-            <h2>Cómo se reconoce cada resultado.</h2>
+            <h2>Cómo se reconoce cada <em>resultado.</em></h2>
             <p>
               Cada coreografía se reconoce por puntaje y, cuando existe competencia directa, también por su posición
               dentro del bloque.
@@ -682,7 +682,7 @@ export function PremiationPage() {
           <header className="premiation-modern-heading">
             <div>
               <p className="premiation-eyebrow">Reconocimientos Levitate</p>
-              <h2>Lo que se entrega en escena.</h2>
+              <h2>Lo que se entrega en <em>escena.</em></h2>
             </div>
             <p>Reconocimientos que celebran el resultado, el trabajo colectivo y la propuesta artística.</p>
           </header>
@@ -709,7 +709,7 @@ export function PremiationPage() {
           <header className="premiation-modern-heading">
             <div>
               <p className="premiation-eyebrow">Criterios de selección</p>
-              <h2>Premios especiales por bloque.</h2>
+              <h2>Premios <em>especiales</em> por bloque.</h2>
             </div>
           </header>
 
@@ -773,7 +773,7 @@ export function PremiationPage() {
         <div className="premiation-modern-shell premiation-modern-mvp__grid">
           <div>
             <p className="premiation-eyebrow">MVP Levitate</p>
-            <h2>El puntaje más alto del evento.</h2>
+            <h2>El puntaje más alto del <em>evento.</em></h2>
             <p>
               Se concede a la rutina con el puntaje más alto de toda la competencia, sin importar nivel, división o
               categoría.

@@ -445,7 +445,7 @@ export function InscripcionesPage() {
 
         <div className="inscripciones-hero__content">
           <div className="inscripciones-hero__copy">
-            <h1>No te pierdas el vuelo.</h1>
+            <h1>No te pierdas <em>el vuelo.</em></h1>
             <div className="inscripciones-hero__actions">
               <a
                 aria-label="Academias: registrar participantes y coreografías"
@@ -477,7 +477,7 @@ export function InscripcionesPage() {
 
       <section className="inscripciones-pricing" id="costos" aria-labelledby="inscripciones-pricing-title">
         <div className="inscripciones-section-head">
-          <h2 id="inscripciones-pricing-title">Costos Oficiales</h2>
+          <h2 id="inscripciones-pricing-title">Costos <em>Oficiales</em></h2>
           <p className="inscripciones-pricing-note">Costo por participante.</p>
         </div>
 

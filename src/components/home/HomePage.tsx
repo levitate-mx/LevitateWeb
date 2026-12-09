@@ -5,7 +5,6 @@ import { EditorialStory } from "./EditorialStory";
 import { LevitateFooter } from "./LevitateFooter";
 import { LevitateHeader } from "./LevitateHeader";
 import "./editorial-home.css";
-import "./editorial-nav.css";
 
 const venues = [
   {

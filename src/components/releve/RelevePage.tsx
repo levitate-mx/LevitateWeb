@@ -49,7 +49,7 @@ const awardItems = [
 
 export function RelevePage() {
   return (
-    <main className="releve-page levitate-home-redesign">
+    <main className="releve-page levitate-home-redesign editorial-event">
       <section className="releve-hero" id="inicio">
         <img
           className="releve-hero__image"
@@ -107,7 +107,7 @@ export function RelevePage() {
       <section className="releve-dark-band" aria-label="Roles del Premio Relevé">
         <div className="releve-section-head">
           <p className="releve-kicker">Cómo se construye</p>
-          <h2>Alumno, maestro y academia en una misma pieza.</h2>
+          <h2>Alumno, maestro y academia en una misma <em>pieza.</em></h2>
         </div>
 
         <div className="releve-rule-grid releve-rule-grid--roles">
@@ -138,7 +138,7 @@ export function RelevePage() {
         <div className="releve-section-wrap">
           <header className="releve-section-head">
             <p className="releve-light-kicker">Participación</p>
-            <h2>Bases de participación.</h2>
+            <h2>Bases de <em>participación.</em></h2>
           </header>
 
           <div className="releve-rule-grid">

@@ -4,6 +4,10 @@ import App from "./App";
 import { applySiteMetadata } from "./components/seo/SiteMetadata";
 import "./styles/global.css";
 import "./components/admin/AdminWorkspace.css";
+import "./styles/editorial-site.css";
+import "./styles/editorial-guide.css";
+import "./styles/editorial-events.css";
+import "./components/home/editorial-nav.css";
 
 applySiteMetadata(document, window.location.pathname);
 const root = document.getElementById("root")!;

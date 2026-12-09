@@ -1,22 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowUpRight,
-  CalendarDays,
-  Clock3,
   Droplets,
-  MapPin,
   ShieldCheck,
   Shirt,
-  Sparkles,
-  Ticket,
-  Users,
 } from "lucide-react";
 import { assets } from "../../data/homeContent";
-import { edoMexConfirmedWorkshops, edoMexWorkshops, formatWorkshopTime } from "../../data/workshopsContent";
 import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-import { WorkshopSchedule } from "./WorkshopSchedule";
 
 const workshopIconBase = "/assets/icons/workshops";
 
@@ -29,41 +20,6 @@ const disciplines = [
   { label: "Expresión corporal", icon: `${workshopIconBase}/expresion-corporal.png` },
   { label: "Jazz", icon: `${workshopIconBase}/jazz.png` },
   { label: "Urban", icon: `${workshopIconBase}/urban.png` },
-];
-
-const includedCards = [
-  {
-    icon: Users,
-    title: "Participantes inscritos",
-    copy: "Si estás inscrito en la competencia, accedes sin costo a 3 de los workshops incluidos en tu experiencia Levitate.",
-  },
-  {
-    icon: Ticket,
-    title: "Público externo",
-    copy: (
-      <>
-        <strong>¿No estás inscrito en la competencia?</strong> También puedes ser parte con el acceso para el público en
-        los workshops de algunas sedes.
-      </>
-    ),
-  },
-  {
-    icon: Sparkles,
-    title: "Grupos y disciplinas",
-    copy: "Los grupos de aprendizaje se organizan según nivel, edades y disciplinas disponibles en cada sede.",
-  },
-  {
-    icon: Clock3,
-    title: "Elige tus workshops",
-    copy: "Consulta los horarios y registra los talleres que vas a tomar.",
-  },
-];
-
-const cdmxConfirmedWorkshops = [
-  { discipline: "Telas", coach: "Alex Nájera" },
-  { discipline: "Aro / Trapecio", coach: "Vladimir Garza" },
-  { discipline: "Cintas", coach: "Luis Raio" },
-  { discipline: "Flex", coach: "Yoli Campos" },
 ];
 
 const basics = [
@@ -122,7 +78,7 @@ export function WorkshopsPage() {
   }, [revealExperienceOverlay]);
 
   return (
-    <main className="workshops-page levitate-home-redesign">
+    <main className="workshops-page levitate-home-redesign editorial-event">
       <section className="workshops-hero" id="workshops">
         <img
           className="workshops-hero__image"
@@ -131,8 +87,10 @@ export function WorkshopsPage() {
         />
         <LevitateHeader activeLabel="Workshops" useRootLinks variant="pill" />
         <div className="workshops-hero__content">
-          <p className="workshops-kicker">Workshops Levitate · Archivo 2026</p>
-          <h1>Entrena con intención.</h1>
+          <p className="workshops-kicker">Workshops Levitate · 2027</p>
+          <h1>Entrena con <em>intención.</em></h1>
+          <strong>La siguiente experiencia está en camino.</strong>
+          <p>Próximamente publicaremos sedes, disciplinas, docentes y horarios.</p>
         </div>
       </section>
 
@@ -190,114 +148,29 @@ export function WorkshopsPage() {
               aria-hidden="true"
               loading="lazy"
             />
-            Esta página conserva el archivo de workshops realizados durante 2026. La programación de las sedes 2027 se
-            comunicará en su convocatoria correspondiente.
+            La programación de Workshops 2027 está en preparación. Publicaremos aquí todos los detalles en cuanto estén
+            confirmados.
           </div>
         </div>
       </section>
 
-      <section className="workshops-dark-band">
-        <div className="workshops-section-head">
-          <p className="workshops-kicker">¿Cómo funcionan?</p>
-          <h2>Incluidos en tu experiencia</h2>
-        </div>
-        <div className="workshops-rule-grid">
-          {includedCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <article key={card.title}>
-                <Icon aria-hidden="true" size={34} />
-                <h3>{card.title}</h3>
-                <p>{card.copy}</p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="workshops-light-section workshops-venues" id="workshops-disponibles">
-        <div className="workshops-section-head workshops-section-head--light">
-          <p className="workshops-light-kicker">Archivo de workshops · 2026</p>
-        </div>
-
-        <div className="workshops-venue-grid">
-          <article className="workshops-venue-card workshops-venue-card--confirmed workshops-venue-card--cdmx">
-            <div className="workshops-venue-card__media">
-              <img
-                className="workshops-venue-card__image--cdmx"
-                src="/assets/workshops-cdmx-parque-juana-asbaje.jpg"
-                alt="Participantes en workshop en Parque Juana de Asbaje, CDMX."
-                loading="lazy"
-              />
-            </div>
-            <div className="workshops-venue-card__content">
-              <h2>CDMX · Primavera 2026</h2>
-              <p>
-                <CalendarDays aria-hidden="true" size={17} /> Viernes 29 de mayo de 2026
-              </p>
-              <p className="workshops-venue-card__location">
-                <MapPin aria-hidden="true" size={17} />
-                <span>
-                  <strong>Parque Juana de Asbaje</strong>
-                  <small>Tlalpan</small>
-                </span>
-              </p>
-              <h3>Workshops realizados</h3>
-              <ul>
-                {cdmxConfirmedWorkshops.map((workshop) => (
-                  <li key={workshop.discipline}>
-                    <span aria-hidden="true" />
-                    <strong>{workshop.discipline}</strong>
-                    <small>{workshop.coach}</small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
-
-          <article className="workshops-venue-card workshops-venue-card--confirmed workshops-venue-card--edomex">
-            <div className="workshops-venue-card__media">
-              <img
-                className="workshops-venue-card__image--edomex"
-                src="/assets/workshops-edomex-taller-1.jpg"
-                alt="Participantes en un workshop de Motion en Estado de México."
-                loading="lazy"
-              />
-              <a className="workshops-venue-card__image-cta" href="#horarios-edomex">
-                Ver horarios de archivo <ArrowUpRight aria-hidden="true" size={17} />
-              </a>
-            </div>
-            <div className="workshops-venue-card__content">
-              <h2>Estado de México · Otoño 2026</h2>
-              <p>
-                <CalendarDays aria-hidden="true" size={17} /> {edoMexWorkshops.dateLabel}
-              </p>
-              {edoMexWorkshops.tracks.map((track) => (
-                <p className="workshops-venue-card__location" key={track.id}>
-                  <MapPin aria-hidden="true" size={17} />
-                  <span>
-                    <strong>{track.title}</strong>
-                    <small>{track.venue}</small>
-                    <small className="workshops-venue-card__hours">{formatWorkshopTime(track.slots[0].start)} - {formatWorkshopTime(track.slots[track.slots.length - 1].end)}</small>
-                  </span>
-                </p>
-              ))}
-              <h3>Workshops realizados</h3>
-              <ul>
-                {edoMexConfirmedWorkshops.map((workshop) => (
-                  <li key={workshop.title}>
-                    <span aria-hidden="true" />
-                    <strong>{workshop.title}</strong>
-                    <small>{workshop.coach}</small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
+      <section className="workshops-light-section workshops-coming-soon" aria-labelledby="workshops-2027-title">
+        <div className="workshops-coming-soon__inner">
+          <div className="workshops-coming-soon__copy">
+            <p className="workshops-kicker">Workshops 2027</p>
+            <h2 id="workshops-2027-title">Muy pronto, todos los <em>detalles.</em></h2>
+            <p>
+              Estamos preparando una nueva programación para elevar tu entrenamiento. Muy pronto conocerás las sedes,
+              disciplinas, docentes y horarios de esta edición.
+            </p>
+          </div>
+          <div className="workshops-coming-soon__status" aria-label="Programación 2027 en preparación">
+            <span>Edición</span>
+            <strong>2027</strong>
+            <small>Programación en preparación</small>
+          </div>
         </div>
       </section>
-
-      <WorkshopSchedule title="Horarios de archivo · Edo. Méx" />
 
       <section
         className={[
@@ -329,7 +202,7 @@ export function WorkshopsPage() {
         <div className="workshops-experience__overlay">
           <div className="workshops-experience__copy">
             <p className="workshops-kicker">Lo que se vive en workshops</p>
-            <h2>Aprender. Conectar. Inspirar.</h2>
+            <h2>Aprender. Conectar. <em>Inspirar.</em></h2>
           </div>
         </div>
       </section>

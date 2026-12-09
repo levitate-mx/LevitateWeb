@@ -1,139 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Download, FileText, Grip, UserRound, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, UserRound, X } from "lucide-react";
 
-type NavItem = {
-  label: string;
-  href?: string;
-  children?: NavItem[];
-  download?: boolean;
-  disabled?: boolean;
-};
+type MenuLink = { label: string; href: string } | { label: string; disabled: true };
+type MenuSection = { title: string; href: string } | { title: string; links: MenuLink[] };
 
-type PillMenuLink = {
-  label: string;
-  href?: string;
-  disabled?: boolean;
-};
-
-type PillMenuSection = {
-  title: string;
-  href?: string;
-  links?: PillMenuLink[];
-};
-
-const motionRegulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-motion.pdf";
-const aerialRegulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-aerial.pdf";
-const documentsHubHref = "/documentos";
-
-const navItems: NavItem[] = [
-  { label: "Inicio", href: "#inicio" },
-  {
-    label: "Convocatoria",
-    href: "/sedes/orizaba",
-    children: [
-      { label: "Orizaba", href: "/sedes/orizaba" },
-      { label: "CDMX", href: "/sedes/cdmx" },
-      { label: "Estado de México · edición concluida", href: "/sedes/estado-de-mexico" },
-    ],
-  },
-  {
-    label: "Modalidades",
-    href: "/modalidades/levitate-motion/generos",
-    children: [
-      {
-        label: "Motion",
-        href: "/modalidades/levitate-motion/generos",
-        children: [
-          { label: "Géneros", href: "/modalidades/levitate-motion/generos" },
-          { label: "Evaluación", href: "/evaluaciones" },
-          { label: "Reglamento 2026 · archivo", href: motionRegulationsPdfHref, download: true },
-        ],
-      },
-      {
-        label: "Aerial",
-        href: "/modalidades/levitate-aerial/evaluacion",
-        children: [
-          { label: "Niveles", href: "/modalidades/levitate-aerial/evaluacion" },
-          { label: "Evaluación", href: "/modalidades/levitate-aerial/evaluacion" },
-          { label: "Reglamento 2026 · archivo", href: aerialRegulationsPdfHref, download: true },
-        ],
-      },
-      {
-        label: "Relevé",
-        href: "/releve",
-      },
-    ],
-  },
-  {
-    label: "Inscripciones",
-    href: "/inscripciones",
-  },
-  {
-    label: "Salón de la fama",
-    href: "/salon-de-la-fama/mvps",
-  },
-  { label: "Contacto", href: "#contacto" },
+const quickLinks = [
+  { label: "Convocatoria", href: "/sedes/orizaba" },
+  { label: "Inscripciones", href: "/inscripciones" },
 ];
 
-function resolveHref(href: string, useRootLinks: boolean) {
-  if (!useRootLinks || href.startsWith("/")) {
-    return href;
-  }
-
-  return `/${href}`;
-}
-
-function getActiveLabelFromPath(pathname: string) {
-  if (/^\/(?:sedes|hospedaje)(?:\/|$)/.test(pathname)) return "Convocatoria";
-  if (/^\/(?:modalidades|evaluaciones|releve)(?:\/|$)/.test(pathname)) return "Modalidades";
-  if (/^\/(?:inscripciones|registro|login)(?:\/|$)/.test(pathname)) return "Inscripciones";
-  if (/^\/workshops(?:\/|$)/.test(pathname)) return "Workshops";
-  if (/^\/premiacion(?:\/|$)/.test(pathname)) return "Premiación";
-  if (/^\/salon-de-la-fama(?:\/|$)/.test(pathname)) return "Salón de la fama";
-  if (/^\/(?:tienda|taquilla|foto-video|fotografia-video|fotografia-y-video)(?:\/|$)/.test(pathname)) {
-    return "Tienda Oficial";
-  }
-  if (/^\/documentos(?:\/|$)/.test(pathname)) return "Documentos";
-  if (pathname === "/" || pathname === "") return "Inicio";
-  return null;
-}
-
-export function Logo({ useRootLinks = false }: { useRootLinks?: boolean }) {
-  return (
-    <a className="levitate-logo" href={useRootLinks ? "/#inicio" : "#inicio"} aria-label="Levitate MX inicio">
-      <img src="/assets/levitate-logo-mx.png" alt="" aria-hidden="true" />
-    </a>
-  );
-}
-
-type LevitateHeaderProps = {
-  activeLabel?: string;
-  tone?: "default" | "light";
-  useRootLinks?: boolean;
-  variant?: "classic" | "pill";
-};
-
-const capsuleNavItems: PillMenuSection[] = [
-  {
-    title: "Menú",
-  },
-  {
-    title: "Inicio",
-    href: "#inicio",
-  },
-  {
-    title: "Convocatoria",
-    href: "/sedes/orizaba",
-  },
-  {
-    title: "Inscripciones",
-    href: "/inscripciones",
-  },
-];
-
-const pillMenuSections: PillMenuSection[] = [
+const sections: MenuSection[] = [
   {
     title: "Sedes",
     links: [
@@ -146,22 +23,14 @@ const pillMenuSections: PillMenuSection[] = [
     title: "Modalidades",
     links: [
       { label: "Motion", href: "/modalidades/levitate-motion/generos" },
+      { label: "Evaluación Motion", href: "/evaluaciones" },
       { label: "Aerial", href: "/modalidades/levitate-aerial/evaluacion" },
       { label: "Relevé", href: "/releve" },
     ],
   },
-  {
-    title: "Workshops",
-    href: "/workshops",
-  },
-  {
-    title: "Premiación",
-    href: "/premiacion",
-  },
-  {
-    title: "Salón de la fama",
-    href: "/salon-de-la-fama/mvps",
-  },
+  { title: "Workshops", href: "/workshops" },
+  { title: "Premiación", href: "/premiacion" },
+  { title: "Salón de la fama", href: "/salon-de-la-fama/mvps" },
   {
     title: "Tienda Oficial",
     links: [
@@ -171,683 +40,162 @@ const pillMenuSections: PillMenuSection[] = [
   },
 ];
 
-export function LevitateHeader({
-  activeLabel,
-  tone = "default",
-  useRootLinks = false,
-  variant = "pill",
-}: LevitateHeaderProps) {
-  // Normalize legacy callers to the shared public navigation while their APIs migrate.
-  const resolvedVariant = variant === "classic" ? "pill" : variant;
-  const [pathActiveLabel, setPathActiveLabel] = useState<string | null>(null);
-  const resolvedActiveLabel = pathActiveLabel ?? activeLabel ?? "Inicio";
-  const currentPillSection = resolvedActiveLabel === "Convocatoria" ? "Sedes" : resolvedActiveLabel;
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [renderedMenu, setRenderedMenu] = useState<string | null>(null);
-  const [isMenuClosing, setIsMenuClosing] = useState(false);
-  const [isPillMenuOpen, setIsPillMenuOpen] = useState(false);
-  const [activePillSection, setActivePillSection] = useState<string | null>(null);
-  const [isScrollCompact, setIsScrollCompact] = useState(false);
-  const [isPastHero, setIsPastHero] = useState(false);
-  const [portalReady, setPortalReady] = useState(false);
-  const capsuleMenuRef = useRef<HTMLDivElement>(null);
-  const pillMenuRef = useRef<HTMLDivElement>(null);
-  const pillSubmenuRef = useRef<HTMLElement>(null);
-  const pillMenuSectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const scrollFrameRef = useRef<number | null>(null);
-  const renderedNavItem = navItems.find((item) => item.label === renderedMenu && item.children);
-  const selectedPillSection = pillMenuSections.find((section) => section.title === activePillSection && section.links);
-  const [pillSubmenuLayout, setPillSubmenuLayout] = useState<{ left: number; reach: number; top: number } | null>(null);
+const socialLinks = [
+  { label: "Instagram", href: "https://www.instagram.com/levitate.mx/" },
+  { label: "Facebook", href: "https://www.facebook.com/mx.levitate/" },
+  { label: "WhatsApp", href: "https://whatsapp.com/channel/0029Vb92P9iBvvsmXv0crE0L" },
+];
+
+function activeSectionFromPath(pathname: string) {
+  if (/^\/(?:sedes|hospedaje)(?:\/|$)/.test(pathname)) return "Sedes";
+  if (/^\/(?:modalidades|evaluaciones|releve|premio-releve)(?:\/|$)/.test(pathname)) return "Modalidades";
+  if (/^\/(?:tienda|taquilla|foto-video|fotografia-video|fotografia-y-video)(?:\/|$)/.test(pathname)) return "Tienda Oficial";
+  if (/^\/(?:inscripciones|registro|login)(?:\/|$)/.test(pathname)) return "Inscripciones";
+  return null;
+}
+
+export function Logo({ useRootLinks = false, onClick }: { useRootLinks?: boolean; onClick?: () => void }) {
+  return (
+    <a className="ed-masthead__logo" href={useRootLinks ? "/#inicio" : "#inicio"} onClick={onClick} aria-label="Levitate MX inicio">
+      <img src="/assets/levitate-logo-mx.png" alt="" />
+    </a>
+  );
+}
+
+function AcademyLink({ onClick }: { onClick?: () => void }) {
+  return (
+    <a className="ed-masthead__account" aria-label="Ingresar al panel de academias" href="/registro/academias" onClick={onClick}>
+      <UserRound aria-hidden="true" size={20} strokeWidth={1.6} />
+    </a>
+  );
+}
+
+type LevitateHeaderProps = {
+  activeLabel?: string;
+  tone?: "default" | "light";
+  useRootLinks?: boolean;
+  variant?: "classic" | "pill";
+};
+
+export function LevitateHeader({ activeLabel, tone = "default", useRootLinks = false }: LevitateHeaderProps) {
+  const [mounted, setMounted] = useState(false);
+  const [pathname, setPathname] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const active = activeSectionFromPath(pathname) ?? activeLabel;
+
   useEffect(() => {
-    setPathActiveLabel(getActiveLabelFromPath(window.location.pathname));
+    setMounted(true);
+    setPathname(window.location.pathname.replace(/\/$/, ""));
+    const syncScroll = () => setHasScrolled(window.scrollY > 48);
+    syncScroll();
+    window.addEventListener("scroll", syncScroll, { passive: true });
+    return () => window.removeEventListener("scroll", syncScroll);
   }, []);
-  useEffect(() => { setPortalReady(true); }, []);
-  const pillMenuStyle = selectedPillSection && pillSubmenuLayout
-    ? ({
-        "--levitate-pill-submenu-left": `${pillSubmenuLayout.left}px`,
-        "--levitate-pill-submenu-reach": `${pillSubmenuLayout.reach}px`,
-        "--levitate-pill-submenu-top": `${pillSubmenuLayout.top}px`,
-      } as CSSProperties)
-    : undefined;
-  const dropdown = renderedNavItem ? (
-    <div
-      aria-hidden={isMenuClosing}
-      aria-label={`${renderedNavItem.label} submenu`}
-      className={`levitate-nav__dropdown ${isMenuClosing ? "is-closing" : "is-open"}`}
-      onFocus={() => setActiveMenu(renderedNavItem.label)}
-      onMouseEnter={() => setActiveMenu(renderedNavItem.label)}
-      onMouseLeave={() => setActiveMenu(null)}
-      onPointerEnter={() => setActiveMenu(renderedNavItem.label)}
-      onPointerLeave={() => setActiveMenu(null)}
-    >
-      <div className="levitate-nav__dropdown-visual" aria-hidden="true" />
-      <div className="levitate-nav__dropdown-list">
-        {renderedNavItem.children?.map((child) => (
-          <div className="levitate-nav__dropdown-item" key={child.label}>
-            {child.disabled ? (
-              <span aria-disabled="true" className="levitate-nav__dropdown-main is-disabled">
-                {child.label}
-              </span>
-            ) : (
-              <a className="levitate-nav__dropdown-main" href={resolveHref(child.href ?? "#inicio", useRootLinks)}>
-                {child.label}
-              </a>
-            )}
-            {child.children ? (
-              <div className="levitate-nav__dropdown-sublist" aria-label={`${child.label} submenu`}>
-                {child.children.map((nestedChild) => (
-                  <a
-                    className={nestedChild.download ? "is-download" : undefined}
-                    download={nestedChild.download ? true : undefined}
-                    href={resolveHref(nestedChild.href ?? "#inicio", useRootLinks)}
-                    key={nestedChild.label}
-                  >
-                    <span>{nestedChild.label}</span>
-                    {nestedChild.download ? <Download aria-hidden="true" size={14} strokeWidth={2.2} /> : null}
-                  </a>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    </div>
-  ) : null;
 
   useEffect(() => {
-    if (activeMenu) {
-      setRenderedMenu(activeMenu);
-      setIsMenuClosing(false);
-      return;
-    }
+    if (isOpen && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [isOpen]);
 
-    if (!renderedMenu) {
-      return;
-    }
+  const closeMenu = () => dialogRef.current?.close();
 
-    setIsMenuClosing(true);
-    const closeTimer = window.setTimeout(() => {
-      setRenderedMenu(null);
-      setIsMenuClosing(false);
-    }, 280);
+  const header = (
+    <div className="levitate-home-nav-portal ed-masthead" data-tone={tone} data-scrolled={hasScrolled}>
+      <header className="ed-masthead__bar">
+        <nav className="ed-masthead__primary" aria-label="Navegación principal">
+          <button type="button" className="ed-masthead__trigger" ref={triggerRef} aria-haspopup="dialog"
+            aria-controls="levitate-pill-menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)}>
+            <span className="ed-masthead__lines" aria-hidden="true" />
+            Menú
+          </button>
+          {quickLinks.map(link => (
+            <a key={link.href} className="ed-masthead__quick" href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <Logo useRootLinks={useRootLinks} />
+        <AcademyLink />
+      </header>
 
-    return () => window.clearTimeout(closeTimer);
-  }, [activeMenu, renderedMenu]);
-
-  useEffect(() => {
-    if (!activeMenu) {
-      return;
-    }
-
-    const closeMenu = () => setActiveMenu(null);
-    const listenerOptions = { passive: true, capture: true };
-
-    window.addEventListener("wheel", closeMenu, listenerOptions);
-    window.addEventListener("touchmove", closeMenu, listenerOptions);
-    window.addEventListener("scroll", closeMenu, { passive: true });
-
-    return () => {
-      window.removeEventListener("wheel", closeMenu, listenerOptions);
-      window.removeEventListener("touchmove", closeMenu, listenerOptions);
-      window.removeEventListener("scroll", closeMenu);
-    };
-  }, [activeMenu]);
-
-  useEffect(() => {
-    if (!isPillMenuOpen) {
-      return;
-    }
-
-    const closePillMenu = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsPillMenuOpen(false);
-        setActivePillSection(null);
-      }
-    };
-
-    const closeOnOutsideClick = (event: globalThis.PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !capsuleMenuRef.current?.contains(event.target) &&
-        !pillMenuRef.current?.contains(event.target) &&
-        !pillSubmenuRef.current?.contains(event.target)
-      ) {
-        setIsPillMenuOpen(false);
-        setActivePillSection(null);
-      }
-    };
-
-    window.addEventListener("keydown", closePillMenu);
-    window.addEventListener("pointerdown", closeOnOutsideClick);
-
-    return () => {
-      window.removeEventListener("keydown", closePillMenu);
-      window.removeEventListener("pointerdown", closeOnOutsideClick);
-    };
-  }, [isPillMenuOpen]);
-
-  useEffect(() => {
-    if (!isPillMenuOpen || !selectedPillSection) {
-      setPillSubmenuLayout(null);
-      return;
-    }
-
-    const updatePillSubmenuLayout = () => {
-      const menu = pillMenuRef.current;
-      const activeSection = pillMenuSectionRefs.current[selectedPillSection.title];
-      const activeHeading = activeSection?.querySelector<HTMLElement>(".levitate-pill-menu__heading");
-
-      if (!menu || !activeHeading) {
-        return;
-      }
-
-      const menuRect = menu.getBoundingClientRect();
-      const headingRect = activeHeading.getBoundingClientRect();
-
-      setPillSubmenuLayout({
-        left: Math.round(menuRect.right - 28),
-        reach: Math.round(Math.max(headingRect.bottom - menuRect.top, 148)),
-        top: Math.round(menuRect.top + 2),
-      });
-    };
-
-    updatePillSubmenuLayout();
-    window.addEventListener("resize", updatePillSubmenuLayout);
-    window.addEventListener("scroll", updatePillSubmenuLayout, { passive: true });
-
-    return () => {
-      window.removeEventListener("resize", updatePillSubmenuLayout);
-      window.removeEventListener("scroll", updatePillSubmenuLayout);
-    };
-  }, [isPillMenuOpen, selectedPillSection]);
-
-  useEffect(() => {
-    if (resolvedVariant !== "pill") {
-      return;
-    }
-
-    let lastScrollY = window.scrollY;
-    let isTicking = false;
-
-    const updateNavState = () => {
-      const currentScrollY = Math.max(window.scrollY, 0);
-      const delta = currentScrollY - lastScrollY;
-      const pastHero = currentScrollY > window.innerHeight * 0.72;
-
-      setIsPastHero(pastHero);
-
-      if (currentScrollY <= 12) {
-        setIsScrollCompact(false);
-        setIsPastHero(false);
-        lastScrollY = currentScrollY;
-        isTicking = false;
-        return;
-      }
-
-      if (Math.abs(delta) >= 7) {
-        if (delta > 0) {
-          setIsScrollCompact(true);
-          setIsPillMenuOpen(false);
-          setActivePillSection(null);
-        } else {
-          setIsScrollCompact(false);
-        }
-
-        lastScrollY = currentScrollY;
-      }
-
-      isTicking = false;
-    };
-
-    const handleScroll = () => {
-      if (isTicking) {
-        return;
-      }
-
-      isTicking = true;
-      scrollFrameRef.current = window.requestAnimationFrame(updateNavState);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-
-      if (scrollFrameRef.current !== null) {
-        window.cancelAnimationFrame(scrollFrameRef.current);
-      }
-    };
-  }, [resolvedVariant]);
-
-  const handleNavPointer = (event: MouseEvent<HTMLElement> | PointerEvent<HTMLElement>) => {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("[data-nav-label]");
-    const item = navItems.find((navItem) => navItem.label === link?.dataset.navLabel);
-    setActivePillSection(null);
-    setActiveMenu(item?.children ? item.label : null);
-  };
-
-  const closeCapsuleSubmenu = () => {
-    setIsPillMenuOpen(false);
-    setActivePillSection(null);
-  };
-
-  const openPillMenu = (sectionTitle: string | null = null) => {
-    setActiveMenu(null);
-    setIsPillMenuOpen(true);
-    setActivePillSection(sectionTitle);
-  };
-
-  const closePillMenu = () => {
-    setIsPillMenuOpen(false);
-    setActivePillSection(null);
-  };
-
-  const renderNavItem = (item: NavItem) => (
-    <div className={`levitate-nav__item${activeMenu === item.label ? " is-open" : ""}`} key={item.label}>
-      <a
-        aria-expanded={item.children ? activeMenu === item.label : undefined}
-        aria-haspopup={item.children ? "true" : undefined}
-        aria-current={item.label === resolvedActiveLabel ? "page" : undefined}
-        className={`levitate-nav__link${item.label === resolvedActiveLabel ? " is-active" : ""}`}
-        data-nav-label={item.label}
-        href={resolveHref(item.href ?? "#inicio", useRootLinks)}
-        onBlur={(event) => {
-          if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
-            setActiveMenu(null);
-          }
-        }}
-        onClick={(event) => {
-          if (item.children && item.label !== "Convocatoria") {
-            event.preventDefault();
-            setActiveMenu((current) => (current === item.label ? null : item.label));
-          }
-        }}
-        onFocus={() => {
-          if (item.children) {
-            setActiveMenu(item.label);
-          }
-        }}
-        onMouseEnter={() => {
-          if (item.children) {
-            setActiveMenu(item.label);
-          } else {
-            setActiveMenu(null);
-          }
-        }}
-        onMouseOver={() => {
-          if (item.children) {
-            setActiveMenu(item.label);
-          }
-        }}
-        onPointerEnter={() => {
-          if (item.children) {
-            setActiveMenu(item.label);
-          } else {
-            setActiveMenu(null);
-          }
+      <dialog
+        aria-label="Menú de Levitate"
+        className="ed-directory"
+        ref={dialogRef}
+        onClose={() => {
+          setIsOpen(false);
+          setExpanded(null);
+          triggerRef.current?.focus({ preventScroll: true });
         }}
       >
-        {item.label}
-      </a>
-    </div>
-  );
-
-  const renderCapsuleNavItem = (item: PillMenuSection) => {
-    const isOpen = item.title === "Menú" ? isPillMenuOpen : activePillSection === item.title;
-    const hasSubmenu = Boolean(item.links?.length);
-    const submenuId = `levitate-capsule-submenu-${item.title.toLowerCase().replace(/\s+/g, "-")}`;
-    const itemClassName = `levitate-nav__capsule-item${isOpen ? " is-open" : ""}`;
-    const controlClassName =
-      item.title === "Menú"
-        ? `levitate-nav__menu-trigger${isOpen ? " is-active" : ""}`
-        : `levitate-nav__link${item.title === resolvedActiveLabel ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
-
-    return (
-      <div className={itemClassName} data-capsule-title={item.title} key={item.title}>
-        {item.title === "Menú" ? (
-          <button
-            aria-controls="levitate-pill-menu"
-            aria-expanded={isPillMenuOpen}
-            className={controlClassName}
-            onClick={() => {
-              if (isPillMenuOpen) {
-                closePillMenu();
-              } else {
-                openPillMenu();
-              }
-            }}
-            type="button"
-          >
-            <Grip aria-hidden="true" size={17} strokeWidth={2.25} />
-            <span>{item.title}</span>
-          </button>
-        ) : hasSubmenu ? (
-          <button
-            aria-controls={submenuId}
-            aria-expanded={isOpen}
-            className={controlClassName}
-            onClick={() => {
-              setActiveMenu(null);
-              setActivePillSection((current) => (current === item.title ? null : item.title));
-            }}
-            type="button"
-          >
-            {item.title === "Menú" ? <Grip aria-hidden="true" size={17} strokeWidth={2.25} /> : null}
-            <span>{item.title}</span>
-          </button>
-        ) : (
-          <a
-            aria-current={item.title === resolvedActiveLabel ? "page" : undefined}
-            className={controlClassName}
-            href={resolveHref(item.href ?? "#inicio", useRootLinks)}
-            onClick={closeCapsuleSubmenu}
-          >
-            {item.title}
-          </a>
-        )}
-
-        {isOpen && item.links ? (
-          <div className="levitate-nav__submenu-flow" id={submenuId} aria-label={`${item.title} submenu`}>
-            {item.links.map((link) => (
-              link.disabled ? (
-                <span aria-disabled="true" className="is-disabled" key={link.label}>
-                  {link.label}
-                </span>
-              ) : (
-                <a href={resolveHref(link.href ?? "#inicio", useRootLinks)} key={link.label} onClick={closeCapsuleSubmenu}>
-                  {link.label}
-                </a>
-              )
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
-  };
-
-  if (resolvedVariant === "pill") {
-    const pillHeader = (
-      <div className="levitate-menu-shell levitate-menu-shell--pill">
-        <header
-          className={`levitate-nav levitate-nav--pill${tone === "light" ? " levitate-nav--light" : ""}${
-            isScrollCompact ? " is-scroll-compact" : ""
-          }${
-            isPastHero ? " is-past-hero" : ""
-          }`}
-        >
-          <div className="levitate-nav__group levitate-nav__group--primary" ref={capsuleMenuRef}>
-            <nav className="levitate-nav__capsule" aria-label="Navegación principal">
-              {capsuleNavItems.map(renderCapsuleNavItem)}
-            </nav>
-          </div>
-
-          <Logo useRootLinks={useRootLinks} />
-
-          <div className="levitate-nav__login-wrap">
-            <a
-              aria-label="Ingresar al panel de academias"
-              className="levitate-nav__login"
-              href="/registro/academias"
-              onClick={() => {
-                setActiveMenu(null);
-                setActivePillSection(null);
-                setIsPillMenuOpen(false);
-              }}
-            >
-              <UserRound aria-hidden="true" size={20} strokeWidth={2.25} />
-            </a>
-          </div>
-        </header>
-
-          <div
-            className={`levitate-pill-menu${selectedPillSection ? " has-submenu" : ""}`}
-            id="levitate-pill-menu"
-            ref={pillMenuRef}
-            hidden={!isPillMenuOpen}
-            inert={!isPillMenuOpen}
-          >
-            <button
-              aria-label="Cerrar menú"
-              className="levitate-pill-menu__close"
-              onClick={closePillMenu}
-              type="button"
-            >
-              <X aria-hidden="true" size={24} strokeWidth={2.2} />
+        <div id="levitate-pill-menu" hidden={!isOpen} inert={!isOpen}>
+          <div className="ed-masthead__bar ed-directory__bar">
+            <button aria-label="Cerrar menú" className="ed-masthead__trigger" type="button" onClick={closeMenu}>
+              <X aria-hidden="true" size={19} strokeWidth={1.4} /> Cerrar
             </button>
+            <Logo useRootLinks={useRootLinks} onClick={closeMenu} />
+            <AcademyLink onClick={closeMenu} />
+          </div>
 
-            <div className="levitate-pill-menu__content">
-              <div className="levitate-pill-menu__links">
-                {pillMenuSections.map((section) => (
-                  <section
-                    className={`${activePillSection === section.title ? "has-active-submenu" : ""}${
-                      currentPillSection === section.title ? " is-current" : ""
-                    }`.trim() || undefined}
-                    key={section.title}
-                    ref={(node) => {
-                      pillMenuSectionRefs.current[section.title] = node;
-                    }}
-                  >
-                    {section.links ? (
-                      <button
-                        aria-controls={`levitate-pill-submenu-${section.title.toLowerCase().replace(/\s+/g, "-")}`}
-                        aria-expanded={activePillSection === section.title}
-                        className={`levitate-pill-menu__heading${activePillSection === section.title ? " is-active" : ""}${
-                          currentPillSection === section.title ? " is-current" : ""
-                        }`}
-                        onClick={() => setActivePillSection((current) => (current === section.title ? null : section.title))}
-                        type="button"
-                      >
-                        <strong>{section.title}</strong>
-                      </button>
-                    ) : (
-                      <a
-                        aria-current={currentPillSection === section.title ? "page" : undefined}
-                        className={`levitate-pill-menu__heading${
-                          currentPillSection === section.title ? " is-current" : ""
-                        }`}
-                        href={resolveHref(section.href ?? "#inicio", useRootLinks)}
-                        onClick={closePillMenu}
-                      >
-                        <strong>{section.title}</strong>
-                      </a>
-                    )}
-
-                    {section.links ? (
-                      <aside
-                        className="levitate-pill-menu__submenu levitate-pill-menu__submenu--inline"
-                        aria-label={`${section.title} submenu`}
-                        hidden={activePillSection !== section.title}
-                        inert={activePillSection !== section.title}
-                      >
-                        {section.links.map((link) => (
-                          link.disabled ? (
-                            <span aria-disabled="true" className="is-disabled" key={link.label}>
-                              {link.label}
-                            </span>
+          <div className="ed-directory__layout">
+            <nav className="ed-directory__sections" aria-label="Secciones">
+              {sections.map((section, index) => {
+                const submenuId = `ed-directory-group-${index}`;
+                const isExpanded = expanded === section.title;
+                return (
+                  <div className="ed-directory__row" key={section.title} data-current={active === section.title}>
+                    {"links" in section ? (
+                      <>
+                        <button className="ed-directory__heading" type="button" aria-controls={submenuId} aria-expanded={isExpanded}
+                          onClick={() => setExpanded(isExpanded ? null : section.title)}>
+                          {section.title}
+                          {isExpanded ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                        </button>
+                        <aside className="ed-directory__subnav levitate-pill-menu__submenu--inline" id={submenuId}
+                          aria-label={section.title} hidden={!isExpanded} inert={!isExpanded}>
+                          {section.links.map(link => "disabled" in link ? (
+                            <span aria-disabled="true" key={link.label}>{link.label}</span>
                           ) : (
-                            <a href={resolveHref(link.href ?? "#inicio", useRootLinks)} key={link.label} onClick={closePillMenu}>
-                              {link.label}
-                            </a>
-                          )
-                        ))}
-                      </aside>
-                    ) : null}
-                  </section>
+                            <a key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}
+                              onClick={closeMenu}>{link.label}</a>
+                          ))}
+                        </aside>
+                      </>
+                    ) : (
+                      <a className="ed-directory__heading" href={section.href} aria-current={active === section.title ? "page" : undefined}
+                        onClick={closeMenu}>{section.title}<ArrowRight aria-hidden="true" /></a>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+
+            <div className="ed-directory__details">
+              <div className="ed-directory__photo" aria-hidden="true" />
+              <nav className="ed-directory__utility" aria-label="Accesos directos">
+                {[...quickLinks, { label: "Documentos", href: "/documentos" }].map(link => (
+                  <a key={link.href} href={link.href} onClick={closeMenu} aria-current={pathname === link.href ? "page" : undefined}>
+                    {link.label}<ArrowRight aria-hidden="true" size={15} />
+                  </a>
                 ))}
-              </div>
-
-              <a
-                className="levitate-pill-menu__documents-cta"
-                href={resolveHref(documentsHubHref, useRootLinks)}
-                onClick={closePillMenu}
-              >
-                <span className="levitate-pill-menu__documents-icon" aria-hidden="true">
-                  <FileText size={16} strokeWidth={2} />
-                </span>
-                <span className="levitate-pill-menu__documents-copy">
-                  <strong>Documentos</strong>
-                </span>
-              </a>
-
-              <aside className="levitate-pill-menu__contact" aria-label="Contacto">
-                <strong>
-                  Levitate MX<sup>®</sup>
-                </strong>
-                <a className="levitate-pill-menu__email" href="mailto:info.levitatemx@gmail.com">
-                  info.levitatemx@gmail.com
-                </a>
-                <div className="levitate-pill-menu__contact-links">
-                  <a
-                    className="levitate-pill-menu__social-button"
-                    href="https://whatsapp.com/channel/0029Vb92P9iBvvsmXv0crE0L"
-                    aria-label="WhatsApp Levitate MX"
-                  >
-                    <img src="/assets/icons/whatsapp.png" alt="" aria-hidden="true" />
-                  </a>
-                  <a
-                    className="levitate-pill-menu__social-button"
-                    href="https://www.facebook.com/mx.levitate/"
-                    aria-label="Facebook Levitate MX"
-                  >
-                    <img src="/assets/icons/facebook.png" alt="" aria-hidden="true" />
-                  </a>
-                  <a
-                    className="levitate-pill-menu__social-button"
-                    href="https://www.instagram.com/levitate.mx/"
-                    aria-label="Instagram Levitate MX"
-                  >
-                    <img src="/assets/icons/instagram.png" alt="" aria-hidden="true" />
-                  </a>
+              </nav>
+              <aside className="ed-directory__contact" aria-label="Contacto">
+                <strong>Levitate MX<sup>®</sup></strong>
+                <a href="mailto:info.levitatemx@gmail.com">info.levitatemx@gmail.com</a>
+                <div>
+                  {socialLinks.map(link => <a key={link.href} href={link.href} aria-label={`${link.label} Levitate MX`}>{link.label}</a>)}
                 </div>
               </aside>
             </div>
           </div>
-
-          {isPillMenuOpen && selectedPillSection ? (
-            <aside
-              className="levitate-pill-menu__submenu levitate-pill-menu__submenu--side"
-              id={`levitate-pill-submenu-${selectedPillSection.title.toLowerCase().replace(/\s+/g, "-")}`}
-              aria-label={`${selectedPillSection.title} submenu`}
-              ref={pillSubmenuRef}
-              style={pillMenuStyle}
-            >
-              {selectedPillSection.links?.map((link) => (
-                link.disabled ? (
-                  <span aria-disabled="true" className="is-disabled" key={link.label}>
-                    {link.label}
-                  </span>
-                ) : (
-                  <a href={resolveHref(link.href ?? "#inicio", useRootLinks)} key={link.label} onClick={closePillMenu}>
-                    {link.label}
-                  </a>
-                )
-              ))}
-            </aside>
-          ) : null}
-      </div>
-    );
-
-    const pillHeaderPortal = (
-      <div
-        className={`levitate-home-redesign levitate-home-nav-portal${
-          tone === "light" ? " levitate-home-nav-portal--light" : ""
-        }`}
-      >
-        {pillHeader}
-      </div>
-    );
-
-    // Keep SSR and the first browser render identical before restoring the
-    // existing body portal, which avoids clipping the fixed navigation.
-    return portalReady && typeof document !== "undefined" ? createPortal(pillHeaderPortal, document.body) : pillHeaderPortal;
-  }
-
-  return (
-    <div className="levitate-menu-shell">
-      <header className="levitate-nav">
-        <Logo useRootLinks={useRootLinks} />
-        <nav
-          aria-label="Navegación principal"
-          onMouseMove={handleNavPointer}
-          onPointerMove={handleNavPointer}
-        >
-          {navItems.map(renderNavItem)}
-        </nav>
-
-        <div className="levitate-classic-mobile-trigger-wrap" ref={capsuleMenuRef}>
-          <button
-            aria-controls="levitate-classic-mobile-menu"
-            aria-expanded={isPillMenuOpen}
-            className="levitate-classic-mobile-trigger"
-            onClick={() => {
-              if (isPillMenuOpen) {
-                closePillMenu();
-              } else {
-                openPillMenu();
-              }
-            }}
-            type="button"
-          >
-            <Grip aria-hidden="true" size={18} strokeWidth={2.25} />
-            <span>Menú</span>
-          </button>
         </div>
-
-        {isPillMenuOpen ? (
-          <div className="levitate-classic-mobile-menu" id="levitate-classic-mobile-menu" ref={pillMenuRef}>
-            <button
-              aria-label="Cerrar menú"
-              className="levitate-classic-mobile-menu__close"
-              onClick={closePillMenu}
-              type="button"
-            >
-              <X aria-hidden="true" size={20} />
-            </button>
-            <nav aria-label="Navegación móvil">
-              {pillMenuSections.map((section) => (
-                section.links ? (
-                  <section key={section.title}>
-                    <strong>{section.title}</strong>
-                    <div>
-                      {section.links.map((link) => (
-                        <a
-                          href={resolveHref(link.href ?? "#inicio", useRootLinks)}
-                          key={link.label}
-                          onClick={closePillMenu}
-                        >
-                          {link.label}
-                        </a>
-                      ))}
-                    </div>
-                  </section>
-                ) : (
-                  <a
-                    href={resolveHref(section.href ?? "#inicio", useRootLinks)}
-                    key={section.title}
-                    onClick={closePillMenu}
-                  >
-                    {section.title}
-                  </a>
-                )
-              ))}
-            </nav>
-            <a
-              className="levitate-classic-mobile-menu__documents-cta"
-              href={resolveHref(documentsHubHref, useRootLinks)}
-              onClick={closePillMenu}
-            >
-              <span className="levitate-classic-mobile-menu__documents-icon" aria-hidden="true">
-                <FileText size={16} strokeWidth={2} />
-              </span>
-              <span className="levitate-classic-mobile-menu__documents-copy">
-                <strong>Documentos</strong>
-              </span>
-            </a>
-          </div>
-        ) : null}
-      </header>
-
-      {dropdown && typeof document !== "undefined" ? createPortal(dropdown, document.body) : null}
+      </dialog>
     </div>
   );
+
+  // Keep hydration identical to the prerender, then escape any clipped page heroes.
+  return mounted ? createPortal(header, document.body) : header;
 }
