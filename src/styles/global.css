@@ -31097,7 +31097,7 @@ button {
 }
 
 .sedes-hero__image--cdmx {
-  object-position: 74% 50%;
+  object-position: center;
 }
 
 .sedes-hero__shade {
@@ -32798,7 +32798,7 @@ button {
   }
 
   .sedes-hero__image--cdmx {
-    object-position: 76% center;
+    object-position: center;
   }
 
   .sedes-hero__content {

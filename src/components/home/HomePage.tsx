@@ -18,7 +18,7 @@ const venues = [
     title: "Nuevo Teatro Silvia Pinal",
     city: "Ciudad de México",
     date: "16, 17 y 18 de abril",
-    image: "/assets/sedes-cdmx-angel-independencia.jpg",
+    image: "/assets/sedes-cdmx-angel-reforma.jpg",
     href: "/sedes/cdmx",
   },
 ];
@@ -82,9 +82,6 @@ function VenueSpread() {
                 <span className="ed-venue__open">Ver convocatoria <ArrowRight size={16} /></span>
               </div>
             </a>
-            {venue.href === "/sedes/cdmx" && (
-              <a className="ed-venue__credit" href="/creditos-de-imagen.html">Fotografía de Carl Campbell</a>
-            )}
           </article>
         ))}
       </div>

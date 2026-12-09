@@ -210,7 +210,7 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     heroTitle: "CDMX",
     eventName: "Nuevo Teatro Silvia Pinal",
     venueName: "Nuevo Teatro Silvia Pinal",
-    heroImage: "/assets/sedes-cdmx-angel-independencia.jpg",
+    heroImage: "/assets/sedes-cdmx-angel-reforma.jpg",
     location: "Nuevo Teatro Silvia Pinal",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Nuevo%20Teatro%20Silvia%20Pinal%20Ciudad%20de%20Mexico",
     date: "16, 17 y 18 de\nabril 2027",
@@ -441,9 +441,6 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
                 <a href={venue.mapsUrl} target="_blank" rel="noreferrer">
                   Ver en Google Maps <ArrowUpRight aria-hidden="true" size={15} />
                 </a>
-              ) : null}
-              {venueKey === "cdmx" ? (
-                <a href="/creditos-de-imagen.html">Fotografía de Carl Campbell</a>
               ) : null}
             </article>
             <article>

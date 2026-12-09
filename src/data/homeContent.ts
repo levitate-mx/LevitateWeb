@@ -94,7 +94,7 @@ export const events = [
     name: "Levitate MX",
     venue: "Nuevo Teatro Silvia Pinal",
     location: "Ciudad de México",
-    image: "/assets/sedes-cdmx-angel-independencia.jpg",
+    image: "/assets/sedes-cdmx-angel-reforma.jpg",
   },
 ];
 

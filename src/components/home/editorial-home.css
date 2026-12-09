@@ -167,7 +167,7 @@
   object-fit: cover;
   transition: transform .65s var(--ease-out);
 }
-.ed-venue:nth-child(2) .ed-venue__photo img { aspect-ratio: 1.25; object-position: 68% 50%; }
+.ed-venue:nth-child(2) .ed-venue__photo img { aspect-ratio: 1.25; }
 .ed-venue__caption { position: relative; padding-top: 19px; }
 .ed-venue__caption .ed-meta { margin: 0 0 8px; color: var(--ed-venue-accent); }
 .ed-venue h3 {
@@ -178,7 +178,6 @@
 .ed-venue__theatre { margin: 6px 0 0; color: #545051; font-size: .95rem; line-height: 1.4; }
 .ed-home .ed-venue__open { display: inline-flex; align-items: center; gap: 12px; margin-top: 20px; }
 .ed-venue__link:hover .ed-venue__open { color: var(--ed-venue-accent); }
-.ed-venue__credit { display: inline-block; padding-block: 10px; color: #635960; font-size: .7rem; text-underline-offset: 3px; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .ed-venue__link:hover img { transform: scale(1.027); }
 }

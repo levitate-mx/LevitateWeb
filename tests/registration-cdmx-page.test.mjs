@@ -5,14 +5,14 @@ import test from "node:test";
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open academy registration", async () => {
-  const [app, sede, home, footer, header, events, imageCredits] = await Promise.all([
+  const [app, sede, home, footer, header, events, seo] = await Promise.all([
     source("../src/App.tsx"),
     source("../src/components/sedes/SedesPage.tsx"),
     source("../src/components/home/HomePage.tsx"),
     source("../src/components/home/LevitateFooter.tsx"),
     source("../src/components/home/LevitateHeader.tsx"),
     source("../src/data/homeContent.ts"),
-    source("../public/creditos-de-imagen.html"),
+    source("../shared/site-seo.js"),
   ]);
 
   assert.match(app, /venueSlug === "cdmx"/);
@@ -24,23 +24,22 @@ test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open acad
   assert.match(sede, /date: "16, 17 y 18 de\\nabril 2027"/);
   assert.match(sede, /metaValue: "Inscripciones abiertas"/);
   assert.match(sede, /registrationVenueKey: "cdmx-2027"/);
-  assert.match(sede, /heroImage: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
+  assert.match(sede, /heroImage: "\/assets\/sedes-cdmx-angel-reforma\.jpg"/);
   assert.match(sede, /\{venue\.mapsUrl \? \(/);
   assert.doesNotMatch(home, /Teatro Gran Recinto/);
   assert.match(home, /title: "Nuevo Teatro Silvia Pinal",\s*city: "Ciudad de México"/);
   assert.match(home, /href: "\/sedes\/cdmx"/);
-  assert.match(home, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
+  assert.match(home, /image: "\/assets\/sedes-cdmx-angel-reforma\.jpg"/);
   const editorial = await source("../src/components/home/EditorialStory.tsx");
   assert.match(editorial, /value: "2", label: "sedes actuales"/);
   assert.match(header, /label: "CDMX", href: "\/sedes\/cdmx"/);
   assert.match(events, /slug: "cdmx"/);
-  assert.match(events, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
-  assert.doesNotMatch(footer, /creditos-de-imagen\.html/);
-  assert.match(sede, /<a href="\/creditos-de-imagen\.html">Fotografía de Carl Campbell/);
-  assert.match(imageCredits, /Carl Campbell/);
-  assert.match(imageCredits, /creativecommons\.org\/licenses\/by-sa\/2\.0/);
-  assert.match(imageCredits, /File:Monumental_Reforma_\(1\)_\(10225717804\)\.jpg/);
-  const image = await stat(new URL("../public/assets/sedes-cdmx-angel-independencia.jpg", import.meta.url));
+  assert.match(events, /image: "\/assets\/sedes-cdmx-angel-reforma\.jpg"/);
+  assert.match(seo, /image: "\/assets\/sedes-cdmx-angel-reforma\.jpg"/);
+  for (const page of [home, sede, footer]) {
+    assert.doesNotMatch(page, /creditos-de-imagen\.html|Fotografía de Carl Campbell/);
+  }
+  const image = await stat(new URL("../public/assets/sedes-cdmx-angel-reforma.jpg", import.meta.url));
   assert.ok(image.size <= 1_500_000, `CDMX hero image exceeds the 1.5 MB budget: ${image.size}`);
   assert.doesNotMatch(events, /slug: "estado-de-mexico"/);
   assert.match(sede, /const registrationVenueKey = venue\.registrationVenueKey \?\? venueKey/);

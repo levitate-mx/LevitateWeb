@@ -74,7 +74,7 @@ export const sitePages = Object.freeze([
     key: "cdmx", path: "/sedes/cdmx",
     title: "Levitate CDMX en el Nuevo Teatro Silvia Pinal | Levitate MX",
     description: "Consulta la convocatoria Primavera 2027 de Levitate MX en el Nuevo Teatro Silvia Pinal: fechas, géneros Motion y Aerial, bloques e inscripción.",
-    image: "/assets/sedes-cdmx-angel-independencia.jpg", imageAlt: "Ángel de la Independencia, imagen representativa de la edición CDMX de Levitate MX",
+    image: "/assets/sedes-cdmx-angel-reforma.jpg", imageAlt: "El Ángel de la Independencia, con Paseo de la Reforma al fondo, en Ciudad de México",
   },
 ].map(page => Object.freeze({ ...page, canonical: `${siteOrigin}${page.path}`, image: `${siteOrigin}${page.image}` })));
 
