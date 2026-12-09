@@ -23,7 +23,6 @@ const sections: MenuSection[] = [
     title: "Modalidades",
     links: [
       { label: "Motion", href: "/modalidades/levitate-motion/generos" },
-      { label: "Evaluación Motion", href: "/evaluaciones" },
       { label: "Aerial", href: "/modalidades/levitate-aerial/evaluacion" },
       { label: "Relevé", href: "/releve" },
     ],
@@ -48,7 +47,7 @@ const socialLinks = [
 
 function activeSectionFromPath(pathname: string) {
   if (/^\/(?:sedes|hospedaje)(?:\/|$)/.test(pathname)) return "Sedes";
-  if (/^\/(?:modalidades|evaluaciones|releve|premio-releve)(?:\/|$)/.test(pathname)) return "Modalidades";
+  if (/^\/(?:modalidades|releve|premio-releve)(?:\/|$)/.test(pathname)) return "Modalidades";
   if (/^\/(?:tienda|taquilla|foto-video|fotografia-video|fotografia-y-video)(?:\/|$)/.test(pathname)) return "Tienda Oficial";
   if (/^\/(?:inscripciones|registro|login)(?:\/|$)/.test(pathname)) return "Inscripciones";
   return null;

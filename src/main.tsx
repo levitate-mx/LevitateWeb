@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App";
+import { getPublicPageRedirect } from "../shared/site-seo.js";
 import { applySiteMetadata } from "./components/seo/SiteMetadata";
 import "./styles/global.css";
 import "./components/admin/AdminWorkspace.css";
@@ -21,7 +22,10 @@ const app = (
     <App />
   </StrictMode>
 );
-if (prerenderedPath && normalizePath(prerenderedPath) === normalizePath(window.location.pathname)) {
+const destination = getPublicPageRedirect(window.location.pathname);
+if (destination) {
+  window.location.replace(destination);
+} else if (prerenderedPath && normalizePath(prerenderedPath) === normalizePath(window.location.pathname)) {
   hydrateRoot(root, app);
 } else {
   // A fallback document must never hydrate content belonging to another URL.

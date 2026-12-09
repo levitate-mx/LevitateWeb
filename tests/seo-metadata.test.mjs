@@ -21,10 +21,11 @@ const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 test('the public metadata catalogue covers exactly the sitemap with distinct copy, absolute URLs and existing public images', async () => {
   const sitemap = await readFile(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
-  assert.equal(seo.sitePages.length, 12);
+  assert.equal(seo.sitePages.length, 11);
+  assert.ok(!paths.includes('/evaluaciones'));
   assert.deepEqual(seo.sitePages.map(page => page.path), paths);
   for (const field of ['key', 'path', 'title', 'description', 'canonical']) {
-    assert.equal(new Set(seo.sitePages.map(page => page[field])).size, 12, `${field} must identify each page separately`);
+    assert.equal(new Set(seo.sitePages.map(page => page[field])).size, paths.length, `${field} must identify each page separately`);
   }
   for (const page of seo.sitePages) {
     assert.match(page.key, /^[a-z][a-z-]*$/);

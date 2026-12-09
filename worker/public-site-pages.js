@@ -1,4 +1,4 @@
-import { resolveSiteMetadata } from '../shared/site-seo.js';
+import { getPublicPageRedirect, resolveSiteMetadata } from '../shared/site-seo.js';
 
 const unavailable = () => new Response('La página no está disponible temporalmente.', {
   status: 503,
@@ -14,6 +14,8 @@ export async function servePublicSitePage(request, env) {
     return new Response(null, { status: 404, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
   }
   if (!['GET', 'HEAD'].includes(request.method)) return null;
+  const destination = getPublicPageRedirect(url.pathname);
+  if (destination) return Response.redirect(new URL(destination, url.origin), 301);
   const metadata = resolveSiteMetadata(url.pathname);
   if (!metadata) return null;
 

@@ -11,6 +11,7 @@ export type SiteMetadataTag = { tagName: "title" | "meta" | "link"; attributes: 
 export const siteOrigin: "https://levitate.mx";
 export const siteName: "Levitate MX";
 export const sitePages: readonly SiteMetadata[];
+export function getPublicPageRedirect(pathname: string): string | null;
 export function resolveSiteMetadata(pathname: string): SiteMetadata | null;
 export function getSiteMetadataTags(metadata: SiteMetadata): SiteMetadataTag[];
 export function isSiteMetadataTag(tagName: string, attributes: Record<string, string>): boolean;

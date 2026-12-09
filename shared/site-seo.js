@@ -7,7 +7,7 @@ export const sitePages = Object.freeze([
   {
     key: "home", path: "/",
     title: "Levitate MX | Competencia nacional de danza en México",
-    description: "Conoce Levitate MX, la competencia nacional de danza con modalidades Motion y Aerial. Explora sedes, evaluaciones, workshops e inscripciones.",
+    description: "Conoce Levitate MX, la competencia nacional de danza con modalidades Motion y Aerial. Explora las sedes, los workshops y las inscripciones.",
     image: "/assets/levitate-home-hero-poster.jpg", imageAlt: "Escenario de la competencia nacional de danza Levitate MX",
   },
   {
@@ -27,12 +27,6 @@ export const sitePages = Object.freeze([
     title: "Inscripciones a la competencia de danza | Levitate MX",
     description: "Consulta costos y accesos de inscripción a Levitate MX: registro de academias, participantes y coreografías, además de información para el pago.",
     image: "/assets/inscripciones-hero-color-4.jpg", imageAlt: "Participantes de la competencia Levitate MX",
-  },
-  {
-    key: "evaluaciones", path: "/evaluaciones",
-    title: "Evaluaciones y criterios de jueceo | Levitate MX",
-    description: "Conoce cómo se evalúa tu presentación en Levitate MX: criterios de coreografía, ejecución y performance, sistema de jueceo y retroalimentación.",
-    image: "/assets/visuals/community-kids-stage.jpg", imageAlt: "Presentación de danza en el escenario de Levitate MX",
   },
   {
     key: "workshops", path: "/workshops",
@@ -77,6 +71,10 @@ export const sitePages = Object.freeze([
     image: "/assets/sedes-cdmx-angel-reforma.jpg", imageAlt: "El Ángel de la Independencia, con Paseo de la Reforma al fondo, en Ciudad de México",
   },
 ].map(page => Object.freeze({ ...page, canonical: `${siteOrigin}${page.path}`, image: `${siteOrigin}${page.image}` })));
+
+export function getPublicPageRedirect(pathname) {
+  return pathname === "/evaluaciones" || pathname === "/evaluaciones/" ? "/modalidades/levitate-motion/generos" : null;
+}
 
 const aliases = Object.freeze({
   "/premio-releve": "/releve",

@@ -50,6 +50,18 @@ test('all sitemap pages, aliases and trailing slashes receive their own static H
   }
 });
 
+test('retired Motion evaluation links take visitors directly to Motion', async () => {
+  for (const path of ['/evaluaciones', '/evaluaciones/']) {
+    for (const method of ['GET', 'HEAD']) {
+      const { env, calls } = fixture();
+      const response = await worker.fetch(new Request(origin + path, { method }), env, {});
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get('location'), origin + '/modalidades/levitate-motion/generos');
+      assert.equal(calls.length, 0);
+    }
+  }
+});
+
 test('public HEAD responses have matching headers and no body, with no conditional-shell 304 failure', async () => {
   for (const page of sitePages) {
     const { env, calls } = fixture();
@@ -111,7 +123,7 @@ test('the public HTML handler never handles APIs, personal pages, logins, judgin
 
 test('Cloudflare runs the Worker for every public path and internal build path before SPA asset routing', async () => {
   const config = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-  for (const path of [...paths, ...aliases, '/__seo', '/__seo/*']) {
+  for (const path of [...paths, ...aliases, '/evaluaciones', '/evaluaciones/', '/__seo', '/__seo/*']) {
     assert.ok(config.assets.run_worker_first.includes(path), path);
   }
   for (const path of ['/api/*', '/jueceo/admin', '/jueceo/dictamen']) assert.ok(config.assets.run_worker_first.includes(path));
