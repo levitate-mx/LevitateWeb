@@ -168,11 +168,10 @@ html:has(.ed-directory[open]) { overflow: hidden; }
   border-bottom: 1px solid var(--ed-nav-rule);
 }
 .ed-directory__contact { display: grid; justify-items: start; }
-.ed-directory__contact strong {
-  font: 400 clamp(1.7rem, 2.3vw, 2.75rem)/1 var(--font-brand);
-  letter-spacing: -.045em;
+.ed-directory__colibri {
+  display: block;
+  filter: brightness(0) invert(1);
 }
-.ed-directory__contact sup { margin-left: .14em; font: .35em var(--font-body); vertical-align: super; }
 .ed-directory__contact a {
   display: inline-flex;
   align-items: center;

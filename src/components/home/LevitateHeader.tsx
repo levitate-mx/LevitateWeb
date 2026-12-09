@@ -182,7 +182,13 @@ export function LevitateHeader({ activeLabel, tone = "default", useRootLinks = f
                 ))}
               </nav>
               <aside className="ed-directory__contact" aria-label="Contacto">
-                <strong>Levitate MX<sup>®</sup></strong>
+                <img
+                  className="ed-directory__colibri"
+                  src="/assets/levitate-colibri.png"
+                  alt="Levitate MX"
+                  width="48"
+                  height="48"
+                />
                 <a href="mailto:info.levitatemx@gmail.com">info.levitatemx@gmail.com</a>
                 <div>
                   {socialLinks.map(link => <a key={link.href} href={link.href} aria-label={`${link.label} Levitate MX`}>{link.label}</a>)}
