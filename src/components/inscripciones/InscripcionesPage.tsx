@@ -419,12 +419,10 @@ function getRegistrationAvailabilityMessage(policy: {
     ...policy.pausedVenues,
   ]);
   const onlyPreviousEdoMexEditionIsClosed = policy.acquisitionsClosedVenues.includes("edomex")
-    && unavailableVenues.size === 1
-    && unavailableVenues.has("edomex")
-    && !policy.temporaryOpeningActive;
+    && unavailableVenues.size === 1;
 
-  if (onlyPreviousEdoMexEditionIsClosed) {
-    return "Estado de México · Otoño 2026: esa edición ya concluyó. Este cierre no aplica a Orizaba ni a CDMX 2027; utiliza los accesos de esta página para registrar o consultar una inscripción vigente.";
+  if (!policy.temporaryOpeningActive && (unavailableVenues.size === 0 || onlyPreviousEdoMexEditionIsClosed)) {
+    return null;
   }
 
   return policy.acquisitionsClosedVenues.length > 0
@@ -469,7 +467,7 @@ export function InscripcionesPage() {
         </div>
       </section>
 
-      {policy.pausedVenues.length > 0 || policy.acquisitionsClosedVenues.length > 0 || policy.temporaryOpeningActive ? (
+      {availabilityMessage ? (
         <aside className="inscripciones-presale-note" aria-label="Estado de inscripciones" role="status">
           <p><CircleAlert aria-hidden="true" size={20} /><span>{availabilityMessage}</span></p>
         </aside>
@@ -1586,7 +1584,7 @@ function InscriptionLookupPanel() {
       >
         <section className="inscripciones-payment-main">
           <section className="inscripciones-lookup-search" aria-label="Consulta de inscripción por CURP">
-            {policy.pausedVenues.length > 0 || policy.acquisitionsClosedVenues.length > 0 || policy.temporaryOpeningActive ? (
+            {availabilityMessage ? (
               <p className="inscripciones-query-message inscripciones-registration-pause" role="status">
                 {availabilityMessage}
               </p>
