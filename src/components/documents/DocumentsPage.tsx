@@ -27,11 +27,19 @@ const documentFilters = ["Todos", "Convocatoria", "Formatos", "Reglamentos", "Ho
 
 const levitateDocuments: LevitateDocument[] = [
   {
+    title: "Convocatoria Nacional Primavera 2027",
+    href: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    fileName: "convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    category: "Convocatoria",
+    context: "Próxima edición",
+    icon: ClipboardList,
+  },
+  {
     title: "Convocatoria Nacional Otoño 2026",
     href: "/assets/convocatoria-nacional-otono-2026.pdf?v=20260917",
     fileName: "convocatoria-nacional-otono-2026.pdf",
     category: "Convocatoria",
-    context: "Próxima edición",
+    context: "Archivo",
     icon: ClipboardList,
   },
   {
