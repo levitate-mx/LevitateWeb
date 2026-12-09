@@ -9,7 +9,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
 import { LevitateFooter } from "./LevitateFooter";
 import { LevitateHeader } from "./LevitateHeader";
@@ -71,6 +71,13 @@ const sponsors = [
 export function HomePage() {
   const { containerRef: heroVideoRef, shouldRenderVideo: shouldRenderHeroVideo } =
     useDeferredDecorativeVideo<HTMLDivElement>("0px");
+  const [isHeroVideoPlaying, setIsHeroVideoPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!shouldRenderHeroVideo) {
+      setIsHeroVideoPlaying(false);
+    }
+  }, [shouldRenderHeroVideo]);
 
   useEffect(() => {
     const items = document.querySelectorAll<HTMLElement>("[data-levitate-reveal]");
@@ -151,8 +158,29 @@ export function HomePage() {
     <main className="levitate-page levitate-home-redesign">
       <section id="inicio" className="levitate-home-hero">
         <div className="levitate-home-hero__backdrop" aria-hidden="true" ref={heroVideoRef}>
+          <img
+            className="levitate-home-hero__poster"
+            src="/assets/levitate-home-hero-poster.jpg"
+            alt=""
+            fetchPriority="high"
+          />
           {shouldRenderHeroVideo ? (
-            <video autoPlay muted loop playsInline poster="/assets/levitate-home-hero-poster.jpg" preload="none">
+            <video
+              autoPlay
+              className={isHeroVideoPlaying ? "is-playing" : undefined}
+              controls={false}
+              disablePictureInPicture
+              loop
+              muted
+              onError={() => setIsHeroVideoPlaying(false)}
+              onLoadStart={() => setIsHeroVideoPlaying(false)}
+              onPause={() => setIsHeroVideoPlaying(false)}
+              onPlaying={() => setIsHeroVideoPlaying(true)}
+              playsInline
+              poster="/assets/levitate-home-hero-poster.jpg"
+              preload="metadata"
+              tabIndex={-1}
+            >
               <source src="/assets/levitate-home-hero.mp4" type="video/mp4" />
             </video>
           ) : null}
@@ -162,7 +190,7 @@ export function HomePage() {
         <div className="levitate-home-hero__inner">
           <div className="levitate-home-hero__copy" data-levitate-reveal>
             <p className="levitate-home-eyebrow">Competencia Nacional de Danza</p>
-            <h1>Competir se siente distinto.</h1>
+            <h1><span className="levitate-home-hero__accent">Competir</span> se siente distinto.</h1>
             <div className="levitate-home-hero__actions">
               <a className="levitate-home-button levitate-home-button--dark" href="/sedes/orizaba">
                 Ver próxima sede <ArrowRight aria-hidden="true" size={18} />
@@ -202,9 +230,11 @@ export function HomePage() {
             <span
               className="levitate-home-gradient-line"
               data-levitate-gradient-line
-              data-text="Competir. Crecer. Elevarse."
             >
-              Competir. Crecer. Elevarse.
+              <span>Competir. Crecer. Elevarse.</span>
+              <span aria-hidden="true" className="levitate-home-gradient-line__reveal">
+                Competir. Crecer. Elevarse.
+              </span>
             </span>
           </h2>
         </div>

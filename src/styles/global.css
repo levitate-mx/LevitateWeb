@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@100..900&display=swap");
 
 :root {
   --font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -23,6 +23,8 @@
   --lev-muted: rgba(247, 243, 239, 0.72);
   --lev-pink: #e74697;
   --lev-pink-deep: #9d255f;
+  --levitate-pink-display: #e74697;
+  --levitate-pink-functional: #bd2f72;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
@@ -17746,7 +17748,8 @@ button {
   --home-line: rgba(42, 41, 40, 0.12);
   --home-chip: rgba(42, 41, 40, 0.08);
   --home-chip-strong: rgba(42, 41, 40, 0.14);
-  --home-pink: #d94c8c;
+  --home-pink: var(--levitate-pink-functional);
+  --home-pink-display: var(--levitate-pink-display);
   --home-blue: #57bdd1;
   --home-blue-deep: #0c5264;
   --home-blue-soft: rgba(87, 189, 209, 0.2);
@@ -17773,7 +17776,7 @@ button {
 }
 
 .levitate-home-redesign .levitate-nav--pill {
-  --home-nav-control-height: 52px;
+  --home-nav-control-height: 56px;
   position: relative;
   z-index: 1;
   display: grid;
@@ -17912,7 +17915,7 @@ button {
 .levitate-home-redesign .levitate-login-menu a {
   display: flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 15px;
   border-radius: 999px;
   color: var(--home-ink);
@@ -17967,7 +17970,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 44px;
   gap: 8px;
   padding: 0 16px;
   border: 0;
@@ -18101,9 +18104,9 @@ button {
 
 .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-logo,
 .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-nav__login-wrap {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-12px) scale(0.94);
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(0.88);
 }
 
 .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-logo {
@@ -18159,8 +18162,8 @@ button {
   top: 18px;
   right: 18px;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
   border-radius: 999px;
@@ -18238,6 +18241,19 @@ button {
 .levitate-home-redesign .levitate-pill-menu__heading.is-active {
   color: var(--home-ink);
   transform: translateX(3px);
+}
+
+.levitate-home-redesign .levitate-pill-menu__heading.is-current {
+  color: var(--home-ink);
+}
+
+.levitate-home-redesign .levitate-pill-menu__links section.is-current > .levitate-pill-menu__heading::after {
+  width: 7px;
+  height: 7px;
+  margin-left: 12px;
+  border-radius: 999px;
+  background: var(--home-pink);
+  content: "";
 }
 
 .levitate-home-redesign .levitate-pill-menu__heading:hover,
@@ -18440,8 +18456,8 @@ button {
 
 .levitate-home-redesign .levitate-pill-menu__contact-links .levitate-pill-menu__social-button {
   display: inline-grid;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid rgba(42, 41, 40, 0.1);
   border-radius: 999px;
@@ -18574,11 +18590,12 @@ button {
   z-index: -2;
   inset: 0;
   overflow: hidden;
-  background: #050505;
+  background: #050505 url("/assets/levitate-home-hero-poster.jpg") 50% center / cover no-repeat;
 }
 
 .levitate-home-hero__backdrop::after {
   position: absolute;
+  z-index: 2;
   inset: 0;
   background:
     radial-gradient(circle at 82% 16%, rgba(87, 189, 209, 0.58), transparent 24rem),
@@ -18588,8 +18605,10 @@ button {
     linear-gradient(180deg, rgba(3, 8, 12, 0.24) 0%, rgba(3, 8, 12, 0.08) 38%, rgba(3, 8, 12, 0.42) 100%),
     linear-gradient(90deg, rgba(3, 8, 12, 0.32), rgba(3, 8, 12, 0.04) 50%, rgba(3, 8, 12, 0.22));
   content: "";
+  pointer-events: none;
 }
 
+.levitate-home-hero__poster,
 .levitate-home-hero__backdrop video {
   position: absolute;
   inset: 0;
@@ -18600,8 +18619,24 @@ button {
   filter: saturate(1.24) contrast(1.08) brightness(1);
 }
 
+.levitate-home-hero__poster {
+  z-index: 0;
+}
+
 .levitate-home-hero__backdrop video {
   z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+.levitate-home-hero__backdrop video.is-playing {
+  opacity: 1;
+}
+
+.levitate-home-hero__backdrop video::-webkit-media-controls,
+.levitate-home-hero__backdrop video::-webkit-media-controls-start-playback-button {
+  display: none !important;
 }
 
 .levitate-home-hero__inner {
@@ -18629,6 +18664,19 @@ button {
   text-transform: uppercase;
 }
 
+.levitate-home-hero .levitate-home-eyebrow {
+  margin-bottom: 20px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.58);
+  color: #ff86bc;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+
 .levitate-home-hero h1,
 .levitate-home-section-copy h2 {
   margin: 0;
@@ -18647,6 +18695,10 @@ button {
   font-size: clamp(4.4rem, 9.2vw, 11.2rem);
   line-height: 0.84;
   text-shadow: 0 22px 78px rgba(0, 0, 0, 0.34);
+}
+
+.levitate-home-hero__accent {
+  color: #ff76b4;
 }
 
 .levitate-home-hero__copy > p:not(.levitate-home-eyebrow) {
@@ -18894,13 +18946,16 @@ button {
   white-space: nowrap;
 }
 
-.levitate-home-gradient-line::after {
+.levitate-home-gradient-line > span:first-child {
+  display: block;
+}
+
+.levitate-home-gradient-line__reveal {
   position: absolute;
   inset: 0;
   overflow: hidden;
   width: 100%;
   color: var(--home-ink);
-  content: attr(data-text);
   line-height: inherit;
   clip-path: inset(0 calc(100% - var(--home-gradient-progress)) 0 0);
   pointer-events: none;
@@ -19226,31 +19281,54 @@ button {
 }
 
 @media (max-width: 760px) {
+  .levitate-home-hero__poster,
   .levitate-home-hero__backdrop video {
     object-position: 56% center;
     filter: saturate(1.2) contrast(1.06) brightness(1.08);
   }
 
   .levitate-home-redesign .levitate-nav--pill {
-    padding: 16px;
-    gap: 14px;
+    grid-template-columns: minmax(118px, 1fr) auto auto;
+    gap: 8px;
+    padding: 12px 16px;
   }
 
   .levitate-home-redesign .levitate-nav--pill.is-scroll-compact {
-    grid-template-columns: auto;
-    gap: 0;
+    grid-template-columns: minmax(118px, 1fr) auto auto;
+    gap: 8px;
     padding: 10px 16px;
   }
 
-  .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-logo,
-  .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-nav__login-wrap {
-    display: none;
+  .levitate-home-redesign .levitate-nav--pill .levitate-logo,
+  .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-logo {
+    order: -1;
+    display: inline-flex;
+    width: 132px;
+    height: 44px;
+    justify-self: start;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
   }
 
+  .levitate-home-redesign .levitate-nav__login-wrap,
+  .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-nav__login-wrap {
+    order: 1;
+    display: grid;
+    justify-self: end;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .levitate-home-redesign .levitate-nav__group--primary,
   .levitate-home-redesign .levitate-nav--pill.is-scroll-compact .levitate-nav__group--primary {
-    grid-column: 1;
+    order: 0;
+    grid-column: auto;
     width: fit-content;
-    max-width: calc(100vw - 32px);
+    min-height: 52px;
+    max-width: none;
+    justify-self: center;
     overflow: visible;
     transform: none;
   }
@@ -19261,8 +19339,7 @@ button {
   }
 
   .levitate-home-redesign .levitate-nav__group {
-    width: 100%;
-    overflow-x: auto;
+    overflow: visible;
     scrollbar-width: none;
   }
 
@@ -19270,7 +19347,7 @@ button {
     display: none;
   }
 
-  .levitate-home-redesign .levitate-nav__capsule-item[data-capsule-title="Convocatoria"] {
+  .levitate-home-redesign .levitate-nav__capsule-item:not(:first-child) {
     display: none;
   }
 
@@ -19281,14 +19358,14 @@ button {
   .levitate-home-redesign .levitate-nav__menu-trigger,
   .levitate-home-redesign .levitate-nav--pill .levitate-nav__link,
   .levitate-home-redesign .levitate-nav__more {
-    min-height: 38px;
-    padding: 0 10px;
+    min-height: 44px;
+    padding: 0 12px;
     font-size: 0.82rem;
   }
 
   .levitate-home-redesign .levitate-nav__login {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
   }
 
   .levitate-home-redesign .levitate-login-menu {
@@ -19297,10 +19374,10 @@ button {
   }
 
   .levitate-home-redesign .levitate-pill-menu {
-    top: 142px;
+    top: 76px;
     left: 16px;
     width: calc(100vw - 32px);
-    max-height: calc(100svh - 158px);
+    max-height: calc(100svh - 92px);
     overflow-y: auto;
     border-radius: 22px;
   }
@@ -19383,7 +19460,7 @@ button {
   }
 
   .levitate-home-hero__inner {
-    padding: 62px 18px 24px;
+    padding: 88px 18px 24px;
   }
 
   .levitate-home-hero h1 {
@@ -19446,6 +19523,36 @@ button {
   .levitate-home-venue-card,
   .levitate-home-venue-card > div {
     min-height: 320px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 600px) and (orientation: landscape) {
+  .levitate-home-hero {
+    min-height: max(var(--levitate-hero-screen), 520px);
+  }
+
+  .levitate-home-hero__inner {
+    padding-top: 84px;
+    padding-bottom: 20px;
+  }
+
+  .levitate-home-hero .levitate-home-eyebrow {
+    margin-bottom: 12px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .levitate-home-hero h1 {
+    font-size: clamp(3.2rem, 10vw, 4.5rem);
+  }
+
+  .levitate-home-hero__actions {
+    display: flex;
+    margin-top: 18px;
+  }
+
+  .levitate-home-button {
+    width: auto;
   }
 }
 
@@ -30956,7 +31063,7 @@ button {
   --sedes-ink: #2a2928;
   --sedes-muted: rgba(42, 41, 40, 0.66);
   --sedes-line: rgba(42, 41, 40, 0.12);
-  --sedes-pink: #d94c8c;
+  --sedes-pink: var(--levitate-pink-functional);
   --sedes-blue: #57bdd1;
   --sedes-blue-muted: #dfecef;
   overflow-x: clip;
@@ -37155,7 +37262,7 @@ button {
   --premiation-modern-ink: #2a2928;
   --premiation-modern-muted: rgba(42, 41, 40, 0.64);
   --premiation-modern-line: rgba(42, 41, 40, 0.14);
-  --premiation-modern-pink: #d94c8c;
+  --premiation-modern-pink: var(--levitate-pink-functional);
   --premiation-modern-blue: #57bdd1;
   --premiation-modern-blue-muted: #6aa4ad;
   --premiation-rank-first: #4f98a3;
@@ -38303,13 +38410,28 @@ button {
   }
 }
 
+/* Keep small pink labels readable in both halves of the visual system. */
+.sedes-hero,
+.hospedaje-hero {
+  --sedes-pink: var(--levitate-pink-display);
+}
+
+.workshops-hero,
+.inscripciones-hero {
+  --home-pink: var(--levitate-pink-display);
+}
+
+.premiation-page--modern .premiation-hero {
+  --premiation-modern-pink: var(--levitate-pink-display);
+}
+
 /* Premio Releve: compact editorial page for the student-led category. */
 .releve-page {
   --releve-bg: #f4f1eb;
   --releve-ink: #2a2928;
   --releve-muted: rgba(42, 41, 40, 0.64);
   --releve-line: rgba(42, 41, 40, 0.14);
-  --releve-pink: #d94c8c;
+  --releve-pink: var(--levitate-pink-functional);
   --releve-blue: #57bdd1;
   overflow: clip;
   background: var(--releve-bg);
@@ -38333,6 +38455,8 @@ button {
 }
 
 .releve-hero {
+  --home-pink: var(--levitate-pink-display);
+  --releve-pink: var(--levitate-pink-display);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -39854,6 +39978,8 @@ button {
 }
 
 .rules-page--aerial.levitate-home-redesign .rules-hero {
+  --aerial-pink: var(--levitate-pink-display);
+  --rules-pink: var(--levitate-pink-display);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -41384,7 +41510,7 @@ button {
   --hof-muted: #76726e;
   --hof-line: rgba(40, 39, 37, 0.14);
   --hof-blue: #6fa8b5;
-  --hof-pink: #df4d94;
+  --hof-pink: var(--levitate-pink-functional);
   background: var(--hof-paper);
   color: var(--hof-ink);
 }
@@ -41395,7 +41521,7 @@ button {
 }
 
 .levitate-hof {
-  --hof-info-width: 25%;
+  --hof-info-width: 31%;
   position: relative;
   display: grid;
   grid-template-columns: var(--hof-info-width) minmax(0, 1fr);
@@ -41407,6 +41533,7 @@ button {
   background: var(--hof-paper);
   color: var(--hof-ink);
   isolation: isolate;
+  scroll-margin-top: 84px;
 }
 
 .levitate-hof::before {
@@ -41523,6 +41650,45 @@ button {
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.levitate-hof__page-intro {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hof-line);
+}
+
+.levitate-hof__page-intro h1 {
+  margin: 0;
+  color: var(--hof-ink);
+  font-family: var(--font-body);
+  font-size: clamp(2.25rem, 3vw, 3.7rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+.levitate-hof__page-intro p {
+  margin: 0;
+  color: var(--hof-muted);
+  font-size: 0.94rem;
+  font-weight: 540;
+  line-height: 1.42;
+}
+
+.levitate-hof__selection {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.levitate-hof__counter {
+  color: var(--hof-pink);
+  font-size: 0.73rem;
+  font-weight: 820;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
@@ -41665,6 +41831,7 @@ button {
   cursor: pointer;
   box-shadow: 0 18px 58px rgba(40, 39, 37, 0.06);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+  scroll-snap-align: start;
 }
 
 .levitate-hof-archive__card:hover,
@@ -41802,6 +41969,7 @@ button {
 }
 
 .levitate-scholarships__select,
+.levitate-scholarships__edition,
 .levitate-scholarships__download {
   min-height: 52px;
   border: 1px solid rgba(41, 40, 38, 0.14);
@@ -41810,6 +41978,16 @@ button {
   box-shadow:
     0 18px 50px rgba(40, 39, 37, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+.levitate-scholarships__edition {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 24px;
+  color: var(--hof-ink);
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  font-weight: 760;
 }
 
 .levitate-scholarships__select {
@@ -41871,7 +42049,7 @@ button {
   }
 
   .levitate-hof {
-    --hof-info-width: 34%;
+    --hof-info-width: 38%;
   }
 
   .levitate-hof__content {
@@ -41922,15 +42100,28 @@ button {
     box-shadow: 0 -18px 48px rgba(40, 39, 37, 0.1);
   }
 
+  .levitate-hof__page-intro h1 {
+    font-size: clamp(2.5rem, 12vw, 3.8rem);
+  }
+
   .levitate-hof-archive,
   .levitate-scholarships {
     padding-right: 20px;
     padding-left: 20px;
   }
 
-  .levitate-hof-archive__grid,
   .levitate-scholarships__actions {
     grid-template-columns: 1fr;
+  }
+
+  .levitate-hof-archive__grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(270px, 82vw);
+    overflow-x: auto;
+    padding-bottom: 12px;
+    scroll-snap-type: inline mandatory;
+    overscroll-behavior-inline: contain;
   }
 
   .levitate-hof-archive__head h2,

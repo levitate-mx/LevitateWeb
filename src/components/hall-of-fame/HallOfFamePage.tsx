@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, ChevronDown, ChevronLeft, ChevronRight, Download, MapPin } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, Download, MapPin } from "lucide-react";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
@@ -36,7 +36,7 @@ const mvpPerformances: MvpPerformance[] = [
   { sortOrder: 202402, year: "Otoño 2024", title: "Zozobra", academy: "Spiralis", venue: "CDMX", image: "/assets/mvp-zozobra-2024.jpg" },
   {
     sortOrder: 202501,
-    year: "Primavera 2025",
+    year: "Edición de archivo",
     title: "Querida Yo",
     academy: "Ars Nova",
     venue: "Puebla",
@@ -54,7 +54,7 @@ const mvpPerformances: MvpPerformance[] = [
   },
   {
     sortOrder: 202503,
-    year: "Otoño 2025",
+    year: "Edición de archivo",
     title: "La Forma",
     academy: "Release Danza de Alto Rendimiento",
     venue: "CDMX",
@@ -88,23 +88,32 @@ const mvpPerformances: MvpPerformance[] = [
     image: "/assets/mvp-instruction-primavera-2026-puebla.jpg",
     imageClassName: "levitate-mvp-card__image--fill",
   },
-].sort((left, right) => left.sortOrder - right.sortOrder);
+].sort((left, right) => right.sortOrder - left.sortOrder);
 
-const scholarshipDownloads = [
-  {
-    label: "Edo. México - Otoño 2026",
-    href: "/assets/becados-levitate-2027-edomex.pdf",
-  },
-];
+const scholarshipDownload = {
+  label: "Becados Edo. México 2027",
+  href: "/assets/becados-levitate-2027-edomex.pdf",
+};
 
 export function HallOfFamePage() {
   const [activeMvpIndex, setActiveMvpIndex] = useState(0);
-  const [selectedScholarshipIndex, setSelectedScholarshipIndex] = useState(0);
   const activePerformance = mvpPerformances[activeMvpIndex] ?? mvpPerformances[0];
-  const selectedScholarship = scholarshipDownloads[selectedScholarshipIndex] ?? scholarshipDownloads[0];
+  const previousPerformance = mvpPerformances[(activeMvpIndex - 1 + mvpPerformances.length) % mvpPerformances.length];
+  const nextPerformance = mvpPerformances[(activeMvpIndex + 1) % mvpPerformances.length];
 
   const showMvp = (step: number) => {
     setActiveMvpIndex((currentIndex) => (currentIndex + step + mvpPerformances.length) % mvpPerformances.length);
+  };
+
+  const selectMvp = (index: number) => {
+    setActiveMvpIndex(index);
+    window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("mvps")?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
   };
 
   return (
@@ -121,32 +130,87 @@ export function HallOfFamePage() {
           />
 
           <div className="levitate-hof__content">
-            <article className="levitate-hof__featured" aria-live="polite">
-              <small>MVP seleccionado</small>
-              <h2>{activePerformance.title}</h2>
-              <dl>
-                <div>
-                  <dt><Building2 aria-hidden="true" size={18} /> Academia</dt>
-                  <dd>{activePerformance.academy}</dd>
-                </div>
-                <div>
-                  <dt><MapPin aria-hidden="true" size={18} /> Sede</dt>
-                  <dd>
-                    {activePerformance.venue}
-                    {" · "}
-                    {activePerformance.year}
-                  </dd>
-                </div>
-              </dl>
+            <article className="levitate-hof__featured">
+              <header className="levitate-hof__page-intro">
+                <small>Archivo Levitate</small>
+                <h1>Salón de la fama</h1>
+                <p>MVPs que hicieron historia en el escenario Levitate.</p>
+              </header>
+
+              <div className="levitate-hof__selection" aria-atomic="true" aria-live="polite">
+                <span className="levitate-hof__counter">
+                  MVP {activeMvpIndex + 1} de {mvpPerformances.length}
+                </span>
+                <h2>{activePerformance.title}</h2>
+                <dl>
+                  <div>
+                    <dt><Building2 aria-hidden="true" size={18} /> Academia</dt>
+                    <dd>{activePerformance.academy}</dd>
+                  </div>
+                  <div>
+                    <dt><MapPin aria-hidden="true" size={18} /> Sede</dt>
+                    <dd>
+                      {activePerformance.venue}
+                      {" · "}
+                      {activePerformance.year}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
               <div className="levitate-hof__controls">
-                <button aria-label="Ver MVP anterior" onClick={() => showMvp(-1)} type="button">
+                <button
+                  aria-label={`Ver MVP anterior: ${previousPerformance.title}`}
+                  onClick={() => showMvp(-1)}
+                  type="button"
+                >
                   <ChevronLeft aria-hidden="true" size={22} />
                 </button>
-                <button aria-label="Ver siguiente MVP" onClick={() => showMvp(1)} type="button">
+                <button
+                  aria-label={`Ver siguiente MVP: ${nextPerformance.title}`}
+                  onClick={() => showMvp(1)}
+                  type="button"
+                >
                   <ChevronRight aria-hidden="true" size={22} />
                 </button>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section className="levitate-hof-archive" aria-labelledby="hall-of-fame-archive-title">
+          <div className="levitate-hof-archive__head">
+            <div>
+              <p className="levitate-eyebrow">Archivo MVP</p>
+              <h2 id="hall-of-fame-archive-title">Elige una historia.</h2>
+            </div>
+            <p>
+              Recorre las presentaciones reconocidas por su presencia, técnica y huella en el escenario.
+            </p>
+          </div>
+
+          <div className="levitate-hof-archive__grid" aria-label="MVPs del Salón de la Fama">
+            {mvpPerformances.map((performance, index) => (
+              <button
+                aria-label={`Ver a ${performance.title}, ${performance.venue}, ${performance.year}`}
+                aria-pressed={index === activeMvpIndex}
+                className={`levitate-hof-archive__card${index === activeMvpIndex ? " is-active" : ""}`}
+                key={`${performance.title}-${performance.sortOrder}`}
+                onClick={() => selectMvp(index)}
+                type="button"
+              >
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className={performance.imageClassName}
+                  loading="lazy"
+                  src={performance.image}
+                />
+                <span>{performance.year}</span>
+                <strong>{performance.title}</strong>
+                <small>{performance.academy} · {performance.venue}</small>
+              </button>
+            ))}
           </div>
         </section>
 
@@ -165,25 +229,12 @@ export function HallOfFamePage() {
                 su nivel, disciplina y presencia para que sigan entrenando, creciendo y compitiendo dentro de Levitate.
               </p>
               <div className="levitate-scholarships__actions">
-                <label aria-label="Edición de becados" className="levitate-scholarships__select" htmlFor="scholarship-edition">
-                  <select
-                    id="scholarship-edition"
-                    onChange={(event) => setSelectedScholarshipIndex(Number(event.target.value))}
-                    value={selectedScholarshipIndex}
-                  >
-                    {scholarshipDownloads.map((download, index) => (
-                      <option key={download.label} value={index}>
-                        {download.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown aria-hidden="true" size={20} />
-                </label>
+                <span className="levitate-scholarships__edition">{scholarshipDownload.label}</span>
                 <a
-                  aria-label={`Descargar PDF de becados: ${selectedScholarship.label}`}
+                  aria-label={`Descargar PDF: ${scholarshipDownload.label}`}
                   className="levitate-scholarships__download"
                   download="becados-levitate-2027-edomex.pdf"
-                  href={selectedScholarship.href}
+                  href={scholarshipDownload.href}
                 >
                   <Download aria-hidden="true" size={20} />
                   Descargar PDF

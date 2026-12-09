@@ -139,7 +139,7 @@ function PassportShell({ children }: { children: ReactNode }) {
 function PassportHero({ children }: { children: ReactNode }) {
   return (
     <section className="passport-hero">
-      <LevitateHeader activeLabel="Inicio" useRootLinks />
+      <LevitateHeader activeLabel="Inicio" useRootLinks variant="pill" />
       <div className="passport-hero__content">{children}</div>
     </section>
   );

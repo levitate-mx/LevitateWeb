@@ -400,6 +400,10 @@ function AerialProgram() {
               correspondientes. Esto permite evaluar con mayor claridad la dificultad, limpieza y control de cada
               rutina.
             </p>
+            <p>
+              Referencia histórica: el PDF disponible corresponde a Otoño 2026 y no sustituye la convocatoria
+              Primavera 2027.
+            </p>
             <a
               aria-label="Descargar PDF de obligatorios Aerial Otono 2026"
               className="rules-aerial-download"
@@ -407,8 +411,8 @@ function AerialProgram() {
               href={aerialObligatoriosPdfHref}
             >
               <FileText aria-hidden="true" size={18} />
-              <span>PDF de obligatorios</span>
-              <small>Descargar PDF</small>
+              <span>Obligatorios Aerial · Otoño 2026</span>
+              <small>Archivo de referencia · Descargar PDF</small>
             </a>
           </div>
           <div className="rules-aerial-level-list" aria-label="Niveles de Levitate Aerial">
@@ -515,7 +519,7 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
 
   return (
     <main className={`rules-page ${content.className}${homeIdentityClass}`}>
-      <LevitateHeader activeLabel="Modalidades" useRootLinks variant={modality === "aerial" ? "pill" : "classic"} />
+      <LevitateHeader activeLabel="Modalidades" useRootLinks variant="pill" />
 
       <section className="rules-hero">
         <div className="rules-hero__copy">

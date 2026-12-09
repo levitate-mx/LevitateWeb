@@ -1,8 +1,5 @@
 import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
-import { useId, useState } from "react";
-import { useRegistrationPolicy } from "../../data/registrationPolicy";
 import { edoMexWorkshops, formatWorkshopTime } from "../../data/workshopsContent";
-import { WorkshopRegistration } from "./WorkshopRegistration";
 
 function WorkshopTimeRange({ start, end }: { start: string; end: string }) {
   return (
@@ -15,16 +12,12 @@ function WorkshopTimeRange({ start, end }: { start: string; end: string }) {
 }
 
 export function WorkshopSchedule({ title = "Workshops" }: { title?: string }) {
-  const { isVenueAcquisitionClosed } = useRegistrationPolicy();
-  const isRegistrationClosed = isVenueAcquisitionClosed("edomex");
-  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
-  const registrationId = `workshop-registration-${useId()}`;
   return (
     <section className="workshop-schedule" id="horarios-edomex" aria-labelledby="workshop-schedule-title">
       <div className="workshop-schedule__inner">
         <div className="workshop-schedule__intro">
           <header className="workshop-schedule__header">
-            <p className="workshop-schedule__eyebrow">Otoño 2026 · Estado de México</p>
+            <p className="workshop-schedule__eyebrow">Archivo · Otoño 2026 · Estado de México</p>
             <h2 id="workshop-schedule-title">{title}.</h2>
           </header>
           <div className="workshop-schedule__meta">
@@ -56,17 +49,10 @@ export function WorkshopSchedule({ title = "Workshops" }: { title?: string }) {
           </div>
           <p className="workshop-schedule__notice">Aerial y Motion se realizan en sedes distintas.</p>
           <p className="workshop-schedule__footnote">{edoMexWorkshops.footnote}</p>
-          {isRegistrationClosed ? (
-            <div className="workshop-schedule__registration-closed" role="status">
-              <strong>Inscripciones a workshops cerradas</strong>
-              <span>El periodo de inscripción y pago para Estado de México ha concluido.</span>
-            </div>
-          ) : (
-            <button className="workshop-registration-toggle" type="button" aria-expanded={isRegistrationOpen}
-              aria-controls={registrationId} onClick={() => setIsRegistrationOpen((current) => !current)}>
-              {isRegistrationOpen ? "Ocultar inscripción" : "Inscribirme a workshops"}<ArrowUpRight size={17} aria-hidden="true" />
-            </button>
-          )}
+          <div className="workshop-schedule__registration-closed" role="status">
+            <strong>Archivo de una edición concluida</strong>
+            <span>Estos horarios corresponden a Estado de México · Otoño 2026 y se conservan solo como referencia.</span>
+          </div>
         </div>
 
         <div className="workshop-schedule__agenda">
@@ -119,7 +105,6 @@ export function WorkshopSchedule({ title = "Workshops" }: { title?: string }) {
             </section>
           ))}
         </div>
-        {!isRegistrationClosed ? <WorkshopRegistration id={registrationId} isOpen={isRegistrationOpen} /> : null}
       </div>
     </section>
   );

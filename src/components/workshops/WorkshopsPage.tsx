@@ -129,9 +129,9 @@ export function WorkshopsPage() {
           src="/assets/workshops-hero-motion-4.jpg"
           alt="Grupo de bailarinas de Motion en el escenario de Levitate."
         />
-        <LevitateHeader activeLabel="Convocatoria" useRootLinks variant="pill" />
+        <LevitateHeader activeLabel="Workshops" useRootLinks variant="pill" />
         <div className="workshops-hero__content">
-          <p className="workshops-kicker">Workshops Levitate</p>
+          <p className="workshops-kicker">Workshops Levitate · Archivo 2026</p>
           <h1>Entrena con intención.</h1>
         </div>
       </section>
@@ -190,7 +190,8 @@ export function WorkshopsPage() {
               aria-hidden="true"
               loading="lazy"
             />
-            La disponibilidad de los talleres se comunica según la convocatoria de cada sede.
+            Esta página conserva el archivo de workshops realizados durante 2026. La programación de las sedes 2027 se
+            comunicará en su convocatoria correspondiente.
           </div>
         </div>
       </section>
@@ -216,7 +217,7 @@ export function WorkshopsPage() {
 
       <section className="workshops-light-section workshops-venues" id="workshops-disponibles">
         <div className="workshops-section-head workshops-section-head--light">
-          <p className="workshops-light-kicker">Workshops 2026</p>
+          <p className="workshops-light-kicker">Archivo de workshops · 2026</p>
         </div>
 
         <div className="workshops-venue-grid">
@@ -230,9 +231,9 @@ export function WorkshopsPage() {
               />
             </div>
             <div className="workshops-venue-card__content">
-              <h2>CDMX</h2>
+              <h2>CDMX · Primavera 2026</h2>
               <p>
-                <CalendarDays aria-hidden="true" size={17} /> Viernes 29 de mayo
+                <CalendarDays aria-hidden="true" size={17} /> Viernes 29 de mayo de 2026
               </p>
               <p className="workshops-venue-card__location">
                 <MapPin aria-hidden="true" size={17} />
@@ -241,7 +242,7 @@ export function WorkshopsPage() {
                   <small>Tlalpan</small>
                 </span>
               </p>
-              <h3>Workshops confirmados</h3>
+              <h3>Workshops realizados</h3>
               <ul>
                 {cdmxConfirmedWorkshops.map((workshop) => (
                   <li key={workshop.discipline}>
@@ -263,11 +264,11 @@ export function WorkshopsPage() {
                 loading="lazy"
               />
               <a className="workshops-venue-card__image-cta" href="#horarios-edomex">
-                Ver horarios <ArrowUpRight aria-hidden="true" size={17} />
+                Ver horarios de archivo <ArrowUpRight aria-hidden="true" size={17} />
               </a>
             </div>
             <div className="workshops-venue-card__content">
-              <h2>EDO MEX</h2>
+              <h2>Estado de México · Otoño 2026</h2>
               <p>
                 <CalendarDays aria-hidden="true" size={17} /> {edoMexWorkshops.dateLabel}
               </p>
@@ -281,7 +282,7 @@ export function WorkshopsPage() {
                   </span>
                 </p>
               ))}
-              <h3>Workshops confirmados</h3>
+              <h3>Workshops realizados</h3>
               <ul>
                 {edoMexConfirmedWorkshops.map((workshop) => (
                   <li key={workshop.title}>
@@ -296,7 +297,7 @@ export function WorkshopsPage() {
         </div>
       </section>
 
-      <WorkshopSchedule title="Horarios Edo. Méx" />
+      <WorkshopSchedule title="Horarios de archivo · Edo. Méx" />
 
       <section
         className={[

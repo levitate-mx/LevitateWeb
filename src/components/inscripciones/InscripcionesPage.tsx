@@ -407,11 +407,34 @@ function resetLookupScroll() {
   });
 }
 
-export function InscripcionesPage() {
-  const { policy } = useRegistrationPolicy();
-  const availabilityMessage = policy.acquisitionsClosedVenues.length > 0
+function getRegistrationAvailabilityMessage(policy: {
+  acquisitionsClosedVenues: string[];
+  acquisitionsMessage: string;
+  message: string;
+  pausedVenues: string[];
+  temporaryOpeningActive: boolean;
+}) {
+  const unavailableVenues = new Set([
+    ...policy.acquisitionsClosedVenues,
+    ...policy.pausedVenues,
+  ]);
+  const onlyPreviousEdoMexEditionIsClosed = policy.acquisitionsClosedVenues.includes("edomex")
+    && unavailableVenues.size === 1
+    && unavailableVenues.has("edomex")
+    && !policy.temporaryOpeningActive;
+
+  if (onlyPreviousEdoMexEditionIsClosed) {
+    return "Estado de México · Otoño 2026: esa edición ya concluyó. Este cierre no aplica a Orizaba ni a CDMX 2027; utiliza los accesos de esta página para registrar o consultar una inscripción vigente.";
+  }
+
+  return policy.acquisitionsClosedVenues.length > 0
     ? policy.acquisitionsMessage
     : policy.message;
+}
+
+export function InscripcionesPage() {
+  const { policy } = useRegistrationPolicy();
+  const availabilityMessage = getRegistrationAvailabilityMessage(policy);
   return (
     <main className="levitate-home-redesign inscripciones-page">
       <section className="inscripciones-hero" id="inicio">
@@ -424,12 +447,20 @@ export function InscripcionesPage() {
           <div className="inscripciones-hero__copy">
             <h1>No te pierdas el vuelo.</h1>
             <div className="inscripciones-hero__actions">
-              <a className="inscripciones-button inscripciones-button--light" href="/registro/academias">
-                Registrar participante
+              <a
+                aria-label="Academias: registrar participantes y coreografías"
+                className="inscripciones-button inscripciones-button--light"
+                href="/registro/academias"
+              >
+                Academias · Registrar
                 <ArrowRight aria-hidden="true" size={18} />
               </a>
-              <a className="inscripciones-button inscripciones-button--dark" href={consultationPath}>
-                Pagar inscripción
+              <a
+                aria-label="Familias y tutores: consultar y pagar una inscripción"
+                className="inscripciones-button inscripciones-button--dark"
+                href={consultationPath}
+              >
+                Familias · Consultar y pagar
                 <Search aria-hidden="true" size={18} />
               </a>
             </div>
@@ -559,6 +590,7 @@ export function InscripcionesConsultaPage() {
 
 function InscriptionLookupPanel() {
   const { policy, isVenueAcquisitionClosed } = useRegistrationPolicy();
+  const availabilityMessage = getRegistrationAvailabilityMessage(policy);
   const [curp, setCurp] = useState("");
   const [lookup, setLookup] = useState<InscriptionLookup | null>(null);
   const [lookupError, setLookupError] = useState("");
@@ -1556,7 +1588,7 @@ function InscriptionLookupPanel() {
           <section className="inscripciones-lookup-search" aria-label="Consulta de inscripción por CURP">
             {policy.pausedVenues.length > 0 || policy.acquisitionsClosedVenues.length > 0 || policy.temporaryOpeningActive ? (
               <p className="inscripciones-query-message inscripciones-registration-pause" role="status">
-                {policy.acquisitionsClosedVenues.length > 0 ? policy.acquisitionsMessage : policy.message}
+                {availabilityMessage}
               </p>
             ) : null}
             <form onSubmit={handleLookupSubmit}>

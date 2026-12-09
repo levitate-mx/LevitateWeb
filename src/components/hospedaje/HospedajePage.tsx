@@ -4,8 +4,8 @@ import { LevitateHeader } from "../home/LevitateHeader";
 
 const lodgingDocuments = [
   {
-    title: "Información del hotel",
-    description: "Consulta detalles del hotel sede, ubicación y datos principales para planear tu estancia.",
+    title: "Información del hotel · archivo 2026",
+    description: "Documento histórico de la edición Estado de México · Otoño 2026.",
     href: "/assets/hotel-levitate-2026.pdf",
   },
 ];
@@ -13,42 +13,42 @@ const lodgingDocuments = [
 export function HospedajePage() {
   return (
     <main className="hospedaje-page levitate-home-redesign">
-      <LevitateHeader useRootLinks />
+      <LevitateHeader activeLabel="Convocatoria" useRootLinks variant="pill" />
 
       <section className="hospedaje-hero">
         <figure className="hospedaje-hero__media">
           <img src="/assets/hotel-city-express-mundo-e.png" alt="City Express Plus Mundo E by Marriott" />
         </figure>
         <div className="hospedaje-hero__content">
-          <p>Hospedaje oficial</p>
-          <h1>Hotel sede Edo Méx.</h1>
+          <p>Archivo de hospedaje · Estado de México · Otoño 2026</p>
+          <h1>Hotel sede 2026.</h1>
           <strong>City Express Plus Mundo E by Marriott</strong>
           <span>
-            Una opción cercana al Teatro Gran Recinto para quienes viajan con su academia, familia o equipo.
+            Esta información corresponde a la edición concluida de Estado de México y se conserva como referencia.
           </span>
         </div>
       </section>
 
       <section className="hospedaje-info" id="documentos-hospedaje">
         <div>
-          <p>Ubicación</p>
-          <h2>A unos minutos del teatro sede.</h2>
+          <p>Ubicación de la edición 2026</p>
+          <h2>A unos minutos del teatro sede de Estado de México.</h2>
         </div>
         <article>
           <MapPin aria-hidden="true" size={28} />
           <div>
             <strong>City Express Plus Mundo E by Marriott</strong>
             <span>
-              El hotel sede estará conectado con la logística de Edo Méx para facilitar traslados, descanso y organización durante el evento.
+              Este hotel formó parte de la logística de Estado de México · Otoño 2026.
             </span>
           </div>
         </article>
         <article>
           <div className="hospedaje-info__marker">01</div>
           <div>
-            <strong>Proceso de hospedaje</strong>
+            <strong>Documento de la edición concluida</strong>
             <span>
-              Ya puedes consultar el documento base para revisar información del hotel.
+              Consulta el documento únicamente como referencia histórica; no representa una oferta vigente para 2027.
             </span>
           </div>
         </article>
@@ -65,7 +65,7 @@ export function HospedajePage() {
           ))}
         </div>
         <a href="/sedes/estado-de-mexico">
-          Volver a Edo Méx <ArrowRight aria-hidden="true" size={18} />
+          Ver archivo de la sede Edo. Méx. <ArrowRight aria-hidden="true" size={18} />
         </a>
       </section>
 

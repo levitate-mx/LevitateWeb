@@ -2,7 +2,7 @@
   "pausedVenues": ["edomex"],
   "message": "La edición de Estado de México ha concluido. El registro de nuevas coreografías está cerrado.",
   "acquisitionsClosedVenues": ["edomex"],
-  "acquisitionsMessage": "La edición de Estado de México ha concluido. Ya no aceptamos inscripciones, pagos, comprobantes, boletos ni registros a workshops. Los paquetes de Foto y Video continúan disponibles.",
+  "acquisitionsMessage": "La edición de Estado de México ha concluido. En esa sede ya no aceptamos inscripciones, pagos, comprobantes, boletos ni registros a workshops. Los paquetes de Foto y Video continúan disponibles.",
   "temporaryOpening": {
     "venue": "edomex",
     "startsAt": "2026-11-02T00:00:00-06:00",
