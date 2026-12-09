@@ -251,23 +251,100 @@ main.editorial-event:is(.sedes-page, .levitate-home-redesign) :is(.sedes-section
   --premiation-modern-pink: var(--ed-rose);
   --premiation-modern-blue-muted: #80516a;
 }
-.editorial-event.premiation-page--modern .premiation-modern-medal-row {
-  grid-template-columns: clamp(46px, 5.5vw, 82px) minmax(0, 1fr);
-  gap: 5px 12px;
-  align-content: center;
-  min-height: 108px;
-  padding: 14px 0;
-  border: 0;
-  border-top: var(--event-rule);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
+/* The four score bands form a catalogue; placement belongs to the competitive block below. */
+.premiation-modern-system {
+  padding-block: clamp(52px, 6vw, 96px);
+  background: var(--ed-paper);
+  scroll-margin-top: 76px;
 }
-.editorial-event.premiation-page--modern .premiation-modern-medal-row::before,
-.editorial-event.premiation-page--modern .premiation-modern-medal-row::after { content: none; }
-.editorial-event.premiation-page--modern .premiation-modern-medal-row img { position: static; grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 100%; height: auto; aspect-ratio: 1; filter: none; opacity: 1; transform: none; }
-.editorial-event.premiation-page--modern .premiation-modern-medal-row :is(strong, span) { grid-column: 2; transform: none; opacity: 1; text-shadow: none; }
+.premiation-modern-system > .premiation-modern-shell { max-width: 1280px; }
+.premiation-modern-system__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, .85fr);
+  align-items: end;
+  gap: 18px clamp(36px, 6vw, 86px);
+  margin-bottom: clamp(24px, 2.5vw, 40px);
+}
+.premiation-modern-system__intro h2 { margin: .18em 0 0; }
+.premiation-modern-system__intro h2 em { color: var(--ed-rose); font-family: var(--font-brand); font-weight: 400; }
+.premiation-modern-system__intro > p,
+.premiation-block-ranking p {
+  margin: 0;
+  color: var(--ed-muted);
+  font: 430 1rem/1.54 var(--font-body);
+}
+.premiation-modern-system__intro > p { max-width: 34ch; padding-bottom: .2em; }
+
+.premiation-medal-guide {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px clamp(12px, 1.65vw, 26px);
+  margin: 0;
+}
+.premiation-medal-guide dt img {
+  display: block;
+  width: 100%;
+  height: clamp(158px, 15vw, 228px);
+  padding: clamp(8px, 1vw, 16px);
+  background: #ebe6dd;
+  object-fit: contain;
+}
+.premiation-medal-guide dt span {
+  display: block;
+  margin-top: 12px;
+  color: var(--ed-ink);
+  font: 490 clamp(1.2rem, 1.7vw, 1.7rem)/1.2 var(--font-body);
+  letter-spacing: -.035em;
+}
+.premiation-medal-guide dd {
+  margin: 4px 0 0;
+  color: var(--ed-muted);
+  font: 450 .94rem/1.45 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.premiation-block-ranking {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px clamp(32px, 6vw, 88px);
+  align-items: start;
+  margin-top: clamp(28px, 3vw, 48px);
+  padding-top: clamp(22px, 2.5vw, 40px);
+  border-top: var(--event-rule);
+}
+.premiation-block-ranking h3 {
+  margin: 0 0 .55em;
+  color: var(--ed-ink);
+  font: 460 clamp(1.5rem, 2.3vw, 2.4rem)/1.14 var(--font-body);
+  letter-spacing: -.04em;
+}
+.premiation-block-ranking p { max-width: 50ch; }
+.premiation-block-ranking > div:last-child { container: ranking-places / inline-size; }
+.premiation-block-ranking ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.premiation-block-ranking li {
+  color: var(--ed-rose);
+  font: italic 400 clamp(1.15rem, 1.7vw, 1.6rem)/1.2 var(--font-brand);
+}
+.premiation-block-ranking li + li {
+  border-left: var(--event-rule);
+  padding-left: clamp(8px, 1vw, 16px);
+}
+@container ranking-places (max-width: 29rem) {
+  .premiation-block-ranking li { inline-size: min-content; }
+}
+@media (max-width: 760px) {
+  .premiation-modern-system__intro,
+  .premiation-block-ranking { grid-template-columns: 1fr; }
+  .premiation-modern-system__intro > p { max-width: 46ch; }
+  .premiation-medal-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .premiation-medal-guide dt img { height: clamp(128px, 35vw, 206px); }
+}
 .editorial-event.premiation-page--modern .premiation-modern-recognition {
   --premiation-modern-ink: var(--ed-paper);
   --premiation-modern-muted: #d1c7cc;
