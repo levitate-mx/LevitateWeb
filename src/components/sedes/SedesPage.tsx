@@ -210,7 +210,7 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     heroTitle: "CDMX",
     eventName: "Nuevo Teatro Silvia Pinal",
     venueName: "Nuevo Teatro Silvia Pinal",
-    heroImage: "/assets/sedes-cdmx-angel-reforma.jpg",
+    heroImage: "/assets/sedes-cdmx-angel-independencia.jpg",
     location: "Nuevo Teatro Silvia Pinal",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Nuevo%20Teatro%20Silvia%20Pinal%20Ciudad%20de%20Mexico",
     date: "16, 17 y 18 de\nabril 2027",
@@ -398,7 +398,7 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
   }, []);
 
   return (
-    <main className="sedes-page editorial-event">
+    <main className="sedes-page">
       <section className="sedes-hero">
         <LevitateHeader activeLabel="Convocatoria" useRootLinks variant="pill" />
         <img className={`sedes-hero__image sedes-hero__image--${venueKey}`} src={venue.heroImage} alt="" aria-hidden="true" />
@@ -442,6 +442,9 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
                   Ver en Google Maps <ArrowUpRight aria-hidden="true" size={15} />
                 </a>
               ) : null}
+              {venueKey === "cdmx" ? (
+                <a href="/creditos-de-imagen.html">Fotografía de Carl Campbell</a>
+              ) : null}
             </article>
             <article>
               <CalendarDays aria-hidden="true" size={24} />
@@ -475,7 +478,7 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
 
             <div className="sedes-modality-choice__center">
               <p className="sedes-kicker">Modalidades</p>
-              <h2>Elige tu forma de <em>competir.</em></h2>
+              <h2>Elige tu forma de competir.</h2>
             </div>
 
             <a

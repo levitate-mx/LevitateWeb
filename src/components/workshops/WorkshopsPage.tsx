@@ -78,7 +78,7 @@ export function WorkshopsPage() {
   }, [revealExperienceOverlay]);
 
   return (
-    <main className="workshops-page levitate-home-redesign editorial-event">
+    <main className="workshops-page levitate-home-redesign">
       <section className="workshops-hero" id="workshops">
         <img
           className="workshops-hero__image"
@@ -88,7 +88,7 @@ export function WorkshopsPage() {
         <LevitateHeader activeLabel="Workshops" useRootLinks variant="pill" />
         <div className="workshops-hero__content">
           <p className="workshops-kicker">Workshops Levitate · 2027</p>
-          <h1>Entrena con <em>intención.</em></h1>
+          <h1>Entrena con intención.</h1>
           <strong>La siguiente experiencia está en camino.</strong>
           <p>Próximamente publicaremos sedes, disciplinas, docentes y horarios.</p>
         </div>
@@ -158,7 +158,7 @@ export function WorkshopsPage() {
         <div className="workshops-coming-soon__inner">
           <div className="workshops-coming-soon__copy">
             <p className="workshops-kicker">Workshops 2027</p>
-            <h2 id="workshops-2027-title">Muy pronto, todos los <em>detalles.</em></h2>
+            <h2 id="workshops-2027-title">Muy pronto, todos los detalles.</h2>
             <p>
               Estamos preparando una nueva programación para elevar tu entrenamiento. Muy pronto conocerás las sedes,
               disciplinas, docentes y horarios de esta edición.
@@ -202,7 +202,7 @@ export function WorkshopsPage() {
         <div className="workshops-experience__overlay">
           <div className="workshops-experience__copy">
             <p className="workshops-kicker">Lo que se vive en workshops</p>
-            <h2>Aprender. Conectar. <em>Inspirar.</em></h2>
+            <h2>Aprender. Conectar. Inspirar.</h2>
           </div>
         </div>
       </section>

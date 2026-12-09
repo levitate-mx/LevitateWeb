@@ -5513,16 +5513,16 @@ function LevitateAdminLogo() {
   );
 }
 
-function AdminSocials({ showLabels = false }: { showLabels?: boolean }) {
+function AdminSocials() {
   return (
     <div className="levitate-admin-socials" aria-label="Redes sociales">
       <a href="https://www.facebook.com/mx.levitate/" aria-label="Facebook" rel="noreferrer" target="_blank">
-        {showLabels ? "Facebook" : "f"}
+        f
       </a>
       <a href="https://www.instagram.com/levitate.mx/" aria-label="Instagram" rel="noreferrer" target="_blank">
-        {showLabels ? "Instagram" : "◎"}
+        ◎
       </a>
-      {showLabels ? null : <span aria-label="YouTube">▶</span>}
+      <span aria-label="YouTube">▶</span>
     </div>
   );
 }
@@ -5798,15 +5798,15 @@ function RegistrationPageScaffold({ children }: { children: ReactNode }) {
   );
 }
 
-function LoadingRegistrationScreen({ academyEntrance = false }: { academyEntrance?: boolean }) {
+function LoadingRegistrationScreen() {
   return (
-    <main className={`levitate-admin-page levitate-auth-page${academyEntrance ? " ed-academy-access" : ""}`}>
+    <main className="levitate-admin-page levitate-auth-page">
       <AdminTopBrand showBack />
       <div className="levitate-admin-rule" aria-hidden="true" />
       <section className="levitate-auth-shell">
         <div className="levitate-auth-copy">
           <p>Panel de academias</p>
-          <h1>Acceso <span>Levitate</span></h1>
+          <h1>Acceso Levitate</h1>
           <span aria-hidden="true" />
           <div>
             <ShieldCheck aria-hidden="true" size={22} />
@@ -5859,12 +5859,10 @@ export function LevitateRegistrationEntryRoute() {
 }
 
 function LevitateAuthScreen({
-  academyEntrance = false,
   allowRegistration = true,
   onAuthenticated,
   systemMessage = "",
 }: {
-  academyEntrance?: boolean;
   allowRegistration?: boolean;
   onAuthenticated: (session: RegistrationSession | RegistrationBootstrap) => void;
   systemMessage?: string;
@@ -6055,14 +6053,14 @@ function LevitateAuthScreen({
   const showTabs = allowRegistration && (mode === "login" || mode === "register");
 
   return (
-    <main className={`levitate-admin-page levitate-auth-page${academyEntrance ? " ed-academy-access" : ""}`}>
+    <main className="levitate-admin-page levitate-auth-page">
       <AdminTopBrand showBack />
       <div className="levitate-admin-rule" aria-hidden="true" />
 
       <section className="levitate-auth-shell">
         <div className="levitate-auth-copy">
           <p>Panel de academias</p>
-          <h1>Acceso <span>Levitate</span></h1>
+          <h1>Acceso Levitate</h1>
           <span aria-hidden="true" />
           <div>
             <ShieldCheck aria-hidden="true" size={22} />
@@ -6469,90 +6467,47 @@ function LevitateStudentPortal({
 
 function AdminSidebar({
   activeScreen,
-  isMobileMenuOpen,
-  onClose,
   onScreenChange,
   onLogout,
 }: {
   activeScreen: AdminScreenId;
-  isMobileMenuOpen: boolean;
-  onClose: () => void;
   onScreenChange: (screen: AdminScreenId) => void;
   onLogout: () => void;
 }) {
-  const drawerRef = useRef<HTMLDialogElement>(null);
   const visibleMenuItems = adminMenuItems.filter((item) => item.screen !== "releve");
 
-  useEffect(() => {
-    const drawer = drawerRef.current;
-    if (!drawer || !isMobileMenuOpen) return;
-
-    drawer.showModal();
-    const desktop = window.matchMedia("(min-width: 941px)");
-    const closeOnDesktop = () => {
-      if (desktop.matches) drawer.close();
-    };
-    closeOnDesktop();
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, [isMobileMenuOpen]);
-
-  const navigation = (
-    <nav className="ed-academy-navigation" aria-label="Registro">
-      {visibleMenuItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.screen === activeScreen;
-
-        return (
-          <button
-            aria-current={isActive ? "page" : undefined}
-            key={item.label}
-            onClick={() => {
-              if (drawerRef.current?.open) drawerRef.current.close();
-              if (item.action === "logout") onLogout();
-              else if (item.screen) onScreenChange(item.screen);
-            }}
-            type="button"
-          >
-            <Icon aria-hidden="true" size={18} strokeWidth={1.5} />
-            {item.label}
-          </button>
-        );
-      })}
-    </nav>
-  );
-
   return (
-    <>
-      <aside className="ed-academy-rail" aria-label="Menú de la academia">
-        <a className="ed-academy-brand" href="/" aria-label="Levitate MX inicio">
-          <LevitateAdminLogo />
-        </a>
-        <h2>Registro</h2>
-        {navigation}
-        <AdminSocials showLabels />
-      </aside>
-      <dialog
-        aria-label="Menú de la academia"
-        className="ed-academy-drawer"
-        id="ed-academy-navigation"
-        onClick={(event) => {
-          const drawer = event.currentTarget;
-          if (event.target === drawer && event.clientX >= drawer.getBoundingClientRect().right) drawer.close();
-        }}
-        onClose={onClose}
-        ref={drawerRef}
-      >
-        <div className="ed-academy-drawer__head">
-          <h2>Registro</h2>
-          <button aria-label="Cerrar menú" onClick={() => drawerRef.current?.close()} type="button">
-            Cerrar <X aria-hidden="true" size={18} />
-          </button>
-        </div>
-        {navigation}
-        <AdminSocials showLabels />
-      </dialog>
-    </>
+    <aside className="levitate-admin-sidebar" aria-label="Menú administrativo">
+      <h2>Registro</h2>
+      <nav>
+        {visibleMenuItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.screen === activeScreen;
+
+          return (
+            <button
+              aria-current={isActive ? "page" : undefined}
+              className={isActive ? "is-active" : ""}
+              key={item.label}
+              onClick={() => {
+                if (item.action === "logout") {
+                  onLogout();
+                  return;
+                }
+
+                if (item.screen) {
+                  onScreenChange(item.screen);
+                }
+              }}
+              type="button"
+            >
+              <Icon aria-hidden="true" size={17} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+    </aside>
   );
 }
 
@@ -12800,20 +12755,6 @@ function RegistrationAdminOrderDetail({
   );
 }
 
-function AdminLookupCell({ label, children, className, title }: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-  title?: string;
-}) {
-  return (
-    <span className={className} role="cell" title={title}>
-      <span aria-hidden="true" className="levitate-admin-lookup-cell__label">{label}</span>
-      {children}
-    </span>
-  );
-}
-
 function AdminLookupPanel({
   participants,
   choreographers,
@@ -12977,14 +12918,12 @@ function AdminLookupPanel({
             role="table"
             aria-label="Participantes registrados"
           >
-            <div className="levitate-admin-lookup-table__header" role="row">
-              <span role="columnheader">Participante</span>
-              <span role="columnheader">CURP / Documento</span>
-              <span role="columnheader">División</span>
-              <span role="columnheader">Edad</span>
-              {!isInternationalAcademy ? <span role="columnheader">Pago</span> : null}
-              <span role="columnheader">Acciones</span>
-            </div>
+            <span role="columnheader">Participante</span>
+            <span role="columnheader">CURP / Documento</span>
+            <span role="columnheader">División</span>
+            <span role="columnheader">Edad</span>
+            {!isInternationalAcademy ? <span role="columnheader">Pago</span> : null}
+            <span role="columnheader">Acciones</span>
             {participants.map((participant) => {
               const isPaid = !isInternationalAcademy && isParticipantInscriptionPaid(participant, inscriptionOrders);
               const divisionLabel = getProgramDivisionLabel(participant.division);
@@ -12993,21 +12932,21 @@ function AdminLookupPanel({
 
               return (
                 <div className="levitate-admin-lookup-table__row" role="row" key={participant.id}>
-                  <AdminLookupCell label="Participante">{participant.fullName}</AdminLookupCell>
-                  <AdminLookupCell label="CURP / Documento" className="levitate-admin-lookup-table__document">
+                  <span role="cell">{participant.fullName}</span>
+                  <span className="levitate-admin-lookup-table__document" role="cell">
                     <strong>{participant.curp}</strong>
                     {participant.isInternational ? <small>Internacional</small> : null}
-                  </AdminLookupCell>
-                  <AdminLookupCell label="División" title={divisionLabel}>
+                  </span>
+                  <span role="cell" title={divisionLabel}>
                     {compactDivisionLabel}
-                  </AdminLookupCell>
-                  <AdminLookupCell label="Edad">{participant.age || "Sin edad"}</AdminLookupCell>
+                  </span>
+                  <span role="cell">{participant.age || "Sin edad"}</span>
                   {!isInternationalAcademy ? (
-                    <AdminLookupCell label="Pago">
-                      <span className={`levitate-admin-payment-badge${isPaid ? " is-paid" : ""}`}>{isPaid ? "Pagado" : "Falta pagar"}</span>
-                    </AdminLookupCell>
+                    <span className={`levitate-admin-payment-badge${isPaid ? " is-paid" : ""}`} role="cell">
+                      {isPaid ? "Pagado" : "Falta pagar"}
+                    </span>
                   ) : null}
-                  <AdminLookupCell label="Acciones" className="levitate-admin-lookup-table__actions">
+                  <span className="levitate-admin-lookup-table__actions" role="cell">
                     <button
                       aria-label={`Eliminar participante ${participant.fullName}`}
                       className="levitate-admin-lookup-delete-button"
@@ -13018,7 +12957,7 @@ function AdminLookupPanel({
                     >
                       <Trash2 aria-hidden="true" size={17} />
                     </button>
-                  </AdminLookupCell>
+                  </span>
                 </div>
               );
             })}
@@ -13034,23 +12973,21 @@ function AdminLookupPanel({
             role="table"
             aria-label="Coreógrafos registrados"
           >
-            <div className="levitate-admin-lookup-table__header" role="row">
-              <span role="columnheader">Coreógrafo</span>
-              <span role="columnheader">Teléfono</span>
-              <span role="columnheader">Talla</span>
-              <span role="columnheader">Maestro Relevé</span>
-              <span role="columnheader">Acciones</span>
-            </div>
+            <span role="columnheader">Coreógrafo</span>
+            <span role="columnheader">Teléfono</span>
+            <span role="columnheader">Talla</span>
+            <span role="columnheader">Maestro Relevé</span>
+            <span role="columnheader">Acciones</span>
             {choreographers.map((choreographer) => {
               const recordKey = `choreographers:${choreographer.id}`;
 
               return (
                 <div className="levitate-admin-lookup-table__row" role="row" key={choreographer.id}>
-                  <AdminLookupCell label="Coreógrafo">{choreographer.fullName}</AdminLookupCell>
-                  <AdminLookupCell label="Teléfono">{choreographer.phone || "Sin teléfono"}</AdminLookupCell>
-                  <AdminLookupCell label="Talla">{getOptionLabel(shirtSizes, choreographer.shirtSize)}</AdminLookupCell>
-                  <AdminLookupCell label="Maestro Relevé">{choreographer.isReleveTeacher ? "Sí" : "No"}</AdminLookupCell>
-                  <AdminLookupCell label="Acciones" className="levitate-admin-lookup-table__actions">
+                  <span role="cell">{choreographer.fullName}</span>
+                  <span role="cell">{choreographer.phone || "Sin teléfono"}</span>
+                  <span role="cell">{getOptionLabel(shirtSizes, choreographer.shirtSize)}</span>
+                  <span role="cell">{choreographer.isReleveTeacher ? "Sí" : "No"}</span>
+                  <span className="levitate-admin-lookup-table__actions" role="cell">
                     <button
                       aria-label={`Eliminar coreógrafo ${choreographer.fullName}`}
                       className="levitate-admin-lookup-delete-button"
@@ -13061,7 +12998,7 @@ function AdminLookupPanel({
                     >
                       <Trash2 aria-hidden="true" size={17} />
                     </button>
-                  </AdminLookupCell>
+                  </span>
                 </div>
               );
             })}
@@ -13073,15 +13010,13 @@ function AdminLookupPanel({
       {activeLookupTab === "dances" ? (
         <div className="levitate-admin-lookup-table-scroll">
           <div className="levitate-admin-lookup-table levitate-admin-lookup-table--dances" role="table" aria-label="Coreografías registradas">
-            <div className="levitate-admin-lookup-table__header" role="row">
-              <span role="columnheader">Coreografía</span>
-              <span role="columnheader">Género</span>
-              <span role="columnheader">Categoría</span>
-              <span role="columnheader">División</span>
-              <span role="columnheader">Nivel</span>
-              <span role="columnheader">Participantes</span>
-              <span role="columnheader">Acciones</span>
-            </div>
+            <span role="columnheader">Coreografía</span>
+            <span role="columnheader">Género</span>
+            <span role="columnheader">Categoría</span>
+            <span role="columnheader">División</span>
+            <span role="columnheader">Nivel</span>
+            <span role="columnheader">Participantes</span>
+            <span role="columnheader">Acciones</span>
             {dances.map((dance) => {
               const categoryOptions = danceCategoriesByGenre[dance.genre] ?? danceCategories;
               const isReleve = isReleveDance(dance);
@@ -13093,13 +13028,13 @@ function AdminLookupPanel({
 
               return (
                 <div className="levitate-admin-lookup-table__row" role="row" key={dance.id}>
-                  <AdminLookupCell label="Coreografía">{dance.title}</AdminLookupCell>
-                  <AdminLookupCell label="Género">{getDanceSubgenreLabel(dance)}</AdminLookupCell>
-                  <AdminLookupCell label="Categoría">{isReleve ? "Relevé" : getOptionLabel(categoryOptions, dance.category)}</AdminLookupCell>
-                  <AdminLookupCell label="División" title={divisionLabel}>{compactDivisionLabel}</AdminLookupCell>
-                  <AdminLookupCell label="Nivel">{isReleve ? "No aplica" : getDanceLevelLabel(dance.level)}</AdminLookupCell>
-                  <AdminLookupCell label="Participantes" className="levitate-admin-lookup-table__names">{isReleve ? "Registro Relevé" : participantNames || "Sin participantes"}</AdminLookupCell>
-                  <AdminLookupCell label="Acciones" className="levitate-admin-lookup-table__actions">
+                  <span role="cell">{dance.title}</span>
+                  <span role="cell">{getDanceSubgenreLabel(dance)}</span>
+                  <span role="cell">{isReleve ? "Relevé" : getOptionLabel(categoryOptions, dance.category)}</span>
+                  <span role="cell" title={divisionLabel}>{compactDivisionLabel}</span>
+                  <span role="cell">{isReleve ? "No aplica" : getDanceLevelLabel(dance.level)}</span>
+                  <span role="cell">{isReleve ? "Registro Relevé" : participantNames || "Sin participantes"}</span>
+                  <span className="levitate-admin-lookup-table__actions" role="cell">
                     <button
                       aria-label={`Eliminar coreografía ${dance.title}`}
                       className="levitate-admin-lookup-delete-button"
@@ -13110,7 +13045,7 @@ function AdminLookupPanel({
                     >
                       <Trash2 aria-hidden="true" size={17} />
                     </button>
-                  </AdminLookupCell>
+                  </span>
                 </div>
               );
             })}
@@ -13142,7 +13077,7 @@ function AdminWelcomePanel({
   return (
     <section className="levitate-admin-home">
       <div className="levitate-admin-home__intro">
-        <h1>¡Hola, <em>{academyName}!</em></h1>
+        <h1>¡Hola, {academyName}!</h1>
       </div>
 
       <AdminLookupPanel
@@ -13265,14 +13200,6 @@ export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialS
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [session, setSession] = useState<RegistrationSession | null>(null);
-  const screenLabel = adminMenuItems.find((item) => item.screen === activeScreen)?.label ?? "Inicio";
-  const pageTitle = `${session ? screenLabel : "Acceso"} · Panel de academias | Levitate MX`;
-
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = pageTitle;
-    return () => { document.title = previousTitle; };
-  }, [pageTitle]);
   const [participants, setParticipants] = useState<RegistrationParticipant[]>([]);
   const [choreographers, setChoreographers] = useState<RegistrationChoreographer[]>([]);
   const [dances, setDances] = useState<RegistrationDance[]>([]);
@@ -13320,7 +13247,6 @@ export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialS
 
   const handleScreenChange = (screen: AdminScreenId) => {
     setActiveScreen(screen);
-    window.scrollTo({ top: 0, behavior: "instant" });
     setIsMobileMenuOpen(false);
   };
 
@@ -13410,44 +13336,38 @@ export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialS
   };
 
   if (isCheckingSession) {
-    return <LoadingRegistrationScreen academyEntrance />;
+    return <LoadingRegistrationScreen />;
   }
 
   if (!session) {
-    return <LevitateAuthScreen academyEntrance onAuthenticated={handleAuthenticated} systemMessage={loadError} />;
+    return <LevitateAuthScreen onAuthenticated={handleAuthenticated} systemMessage={loadError} />;
   }
 
   return (
-    <main className="levitate-admin-shell ed-academy">
+    <main className={`levitate-admin-shell${isMobileMenuOpen ? " is-mobile-menu-open" : ""}`}>
       <AdminSidebar
         activeScreen={activeScreen}
-        isMobileMenuOpen={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
         onLogout={handleLogout}
         onScreenChange={handleScreenChange}
       />
+      <button
+        aria-label="Cerrar menú"
+        className="levitate-admin-mobile-scrim"
+        onClick={() => setIsMobileMenuOpen(false)}
+        type="button"
+      />
 
       <section className="levitate-admin-workspace">
-        <header className="ed-academy-masthead">
-          <p>
-            Panel de academias <span aria-hidden="true">/</span>
-            <strong>{screenLabel}</strong>
-          </p>
-          <a className="ed-academy-site-link" href="/" aria-label="Levitate MX inicio">
-            <LevitateAdminLogo />
-            <span>Ver sitio <ArrowUpRight aria-hidden="true" size={15} /></span>
-          </a>
-          <button
-            aria-controls="ed-academy-navigation"
-            aria-expanded={isMobileMenuOpen}
-            aria-haspopup="dialog"
-            className="ed-academy-menu-toggle"
-            onClick={() => setIsMobileMenuOpen(true)}
-            type="button"
-          >
-            Menú <Menu aria-hidden="true" size={21} strokeWidth={1.5} />
-          </button>
-        </header>
+        <button
+          className="levitate-admin-menu-toggle"
+          onClick={() => setIsMobileMenuOpen((current) => !current)}
+          type="button"
+          aria-label="Abrir menú"
+        >
+          <Menu aria-hidden="true" size={24} />
+        </button>
+        <AdminTopBrand />
+        <div className="levitate-admin-rule" aria-hidden="true" />
         <div className="levitate-admin-workspace__content">
           {(policy.pausedVenues.length > 0 || policy.temporaryOpeningActive) && activeScreen !== "dance" && activeScreen !== "releve" ? (
             <AdminStatusMessage message={policy.message} />

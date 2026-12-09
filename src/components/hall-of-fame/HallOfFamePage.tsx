@@ -108,7 +108,7 @@ export function HallOfFamePage() {
   };
 
   return (
-    <main className="levitate-page levitate-home-redesign hall-fame-page editorial-event">
+    <main className="levitate-page levitate-home-redesign hall-fame-page">
       <section className="hall-fame-shell">
         <section className="levitate-hof" id="mvps">
           <LevitateHeader activeLabel="Salón de la fama" useRootLinks variant="pill" />
@@ -123,7 +123,7 @@ export function HallOfFamePage() {
           <div className="levitate-hof__content">
             <article className="levitate-hof__featured" aria-live="polite">
               <small>MVP seleccionado</small>
-              <h1>{activePerformance.title}</h1>
+              <h2>{activePerformance.title}</h2>
               <dl>
                 <div>
                   <dt><Building2 aria-hidden="true" size={18} /> Academia</dt>

@@ -16,7 +16,7 @@ export function render(pathname: string): string {
   const path = pathname === '/' ? '/' : pathname.replace(/\/$/, '');
   const page = path === '/' ? <HomePage />
     : path === '/modalidades/levitate-motion/generos' ? <MotionGenresPage />
-    : path === '/modalidades/levitate-aerial/evaluacion' ? <RulesPage />
+    : path === '/modalidades/levitate-aerial/evaluacion' ? <RulesPage modality="aerial" />
     : null;
   if (!page) throw new Error(`No public prerender is configured for ${path}.`);
   return renderToString(<StrictMode>{page}</StrictMode>);

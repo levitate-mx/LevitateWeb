@@ -8,7 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
@@ -27,19 +27,11 @@ const documentFilters = ["Todos", "Convocatoria", "Formatos", "Reglamentos", "Ho
 
 const levitateDocuments: LevitateDocument[] = [
   {
-    title: "Convocatoria Nacional Primavera 2027",
-    href: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
-    fileName: "convocatoria-primavera-2027-orizaba-cdmx.pdf",
-    category: "Convocatoria",
-    context: "Próxima edición",
-    icon: ClipboardList,
-  },
-  {
     title: "Convocatoria Nacional Otoño 2026",
     href: "/assets/convocatoria-nacional-otono-2026.pdf?v=20260917",
     fileName: "convocatoria-nacional-otono-2026.pdf",
     category: "Convocatoria",
-    context: "Archivo",
+    context: "Próxima edición",
     icon: ClipboardList,
   },
   {
@@ -94,6 +86,24 @@ export function DocumentsPage() {
   const [activeFilter, setActiveFilter] = useState<(typeof documentFilters)[number]>("Todos");
   const [query, setQuery] = useState("");
 
+  useEffect(() => {
+    const items = document.querySelectorAll<HTMLElement>("[data-docs-reveal]");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.16 },
+    );
+
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
+
   const visibleDocuments = useMemo(() => {
     const normalizedQuery = normalizeSearchValue(query.trim());
 
@@ -113,15 +123,15 @@ export function DocumentsPage() {
   }`;
 
   return (
-    <main className="documents-page levitate-home-redesign ed-library">
+    <main className="documents-page levitate-home-redesign">
       <LevitateHeader activeLabel="Documentos" useRootLinks variant="pill" />
 
       <section className="documents-library" id="documentos" aria-label="Documentos">
-        <div className="documents-library__header">
-          <h1>Documentos</h1>
+        <div className="documents-library__header" data-docs-reveal>
+          <p className="documents-kicker">Documentos</p>
         </div>
 
-        <div className="documents-controls">
+        <div className="documents-controls" data-docs-reveal>
           <label className="documents-search">
             <Search aria-hidden="true" size={18} />
             <input
@@ -148,8 +158,8 @@ export function DocumentsPage() {
           </div>
         </div>
 
-        <div className="documents-results">
-          <p role="status">{resultLabel}</p>
+        <div className="documents-results" data-docs-reveal>
+          <p>{resultLabel}</p>
 
           {visibleDocuments.length > 0 ? (
             <div className="documents-list">

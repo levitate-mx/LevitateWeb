@@ -50,6 +50,7 @@ export default function App() {
   const participantMatch = window.location.pathname.match(/^\/mi-levitate(?:\/demo\.?)?\/?$/);
   const participantAdminMatch = window.location.pathname.match(/^\/admin\/mi-levitate\/?$/);
   const participantAdminPreviewMatch = window.location.pathname.match(/^\/admin\/mi-levitate\/resumen\/?$/);
+  const evaluationsMatch = window.location.pathname.match(/^\/evaluaciones\/?$/);
   const aerialEvaluationsMatch = window.location.pathname.match(/^\/modalidades\/levitate-aerial\/evaluacion\/?$/);
   const adminMediaMatch = window.location.pathname.match(/^\/admin\/imagenes\/?$/);
   const documentsMatch = window.location.pathname.match(/^\/documentos\/?$/);
@@ -182,8 +183,12 @@ export default function App() {
     return <PassportStationPage eventSlug={passportStationMatch[1]} stationSlug={passportStationMatch[2]} />;
   }
 
-  if (aerialEvaluationsMatch) {
+  if (evaluationsMatch) {
     return <RulesPage />;
+  }
+
+  if (aerialEvaluationsMatch) {
+    return <RulesPage modality="aerial" />;
   }
 
   if (sedesMatch) {

@@ -10951,12 +10951,18 @@ button {
 }
 
 .levitate-footer__brand {
-  display: block;
   justify-self: center;
-  width: clamp(150px, 17vw, 244px);
-  max-width: 100%;
-  height: auto;
-  filter: brightness(0) invert(1);
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 1rem;
+  font-weight: 850;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.levitate-footer__brand sup {
+  font-size: 0.52em;
+  line-height: 0;
 }
 
 .levitate-footer__contact {
@@ -28846,6 +28852,16 @@ button {
   text-transform: none;
 }
 
+.inscripciones-pricing-note {
+  margin: 12px 0 0;
+  color: var(--home-pink);
+  font-size: clamp(0.78rem, 0.92vw, 0.94rem);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
 .inscripciones-step-grid {
   width: min(100%, 1180px);
   margin: 0 auto;
@@ -29350,13 +29366,20 @@ button {
   background: transparent;
 }
 
-.inscripciones-choice-grid {
+.inscripciones-choice-grid,
+.inscripciones-cost-grid {
   display: grid;
   width: var(--inscripciones-container);
   margin: 0 auto;
   padding-right: var(--inscripciones-gutter);
   padding-left: var(--inscripciones-gutter);
   gap: 14px;
+}
+
+.inscripciones-pricing .inscripciones-section-head {
+  width: var(--inscripciones-container);
+  padding-right: var(--inscripciones-gutter);
+  padding-left: var(--inscripciones-gutter);
 }
 
 .inscripciones-choice-grid {
@@ -29433,6 +29456,133 @@ button {
   transform: translateX(4px);
 }
 
+.inscripciones-cost-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  align-items: start;
+  gap: clamp(30px, 5vw, 76px);
+}
+
+.inscripciones-cost-card {
+  display: grid;
+  gap: clamp(26px, 3vw, 42px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--home-ink);
+}
+
+.inscripciones-cost-table {
+  display: grid;
+}
+
+.inscripciones-cost-table__head,
+.inscripciones-cost-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) repeat(2, minmax(116px, 0.62fr));
+  gap: 14px;
+  align-items: center;
+}
+
+.inscripciones-cost-table__head {
+  padding-bottom: 14px;
+  color: var(--home-ink);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.inscripciones-cost-table__head span:nth-child(2) {
+  color: var(--home-ink);
+}
+
+.inscripciones-cost-table__head span:nth-child(n + 2) {
+  justify-self: center;
+  text-align: center;
+}
+
+.inscripciones-cost-row {
+  min-height: 68px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(42, 41, 40, 0.08);
+}
+
+.inscripciones-cost-row strong {
+  font-family: var(--font-body);
+  font-size: clamp(1.45rem, 2.2vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.inscripciones-cost-row strong span {
+  display: block;
+}
+
+.inscripciones-cost-category--stacked {
+  display: grid;
+}
+
+.inscripciones-cost-row > span {
+  justify-self: center;
+  color: var(--home-soft-ink);
+  font-size: clamp(1rem, 1.2vw, 1.18rem);
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.inscripciones-cost-row > span:last-child {
+  color: var(--home-blue-deep);
+}
+
+.inscripciones-cost-card--info {
+  align-content: start;
+}
+
+.inscripciones-cost-card__notice {
+  padding: 18px 20px;
+  border: 1px solid rgba(223, 79, 149, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.inscripciones-cost-card__eyebrow {
+  display: block;
+  color: var(--home-pink);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.inscripciones-cost-card h3 {
+  max-width: 560px;
+  margin: 14px 0 0;
+  color: var(--home-ink);
+  font-family: var(--font-body);
+  font-size: clamp(2.2rem, 4.2vw, 5rem);
+  font-weight: 570;
+  letter-spacing: -0.04em;
+  line-height: 0.94;
+}
+
+.inscripciones-cost-card__notice h3 {
+  max-width: 520px;
+  font-size: clamp(1.38rem, 2vw, 2.05rem);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.inscripciones-cost-card__notice p {
+  max-width: 560px;
+  margin-top: 12px;
+  font-size: clamp(0.96rem, 1vw, 1.05rem);
+}
+
 .inscripciones-presale-note {
   width: var(--inscripciones-container);
   margin: clamp(26px, 4vw, 46px) auto 0;
@@ -29468,6 +29618,43 @@ button {
 .inscripciones-presale-note__copy strong {
   color: var(--home-ink);
   font-weight: 820;
+}
+
+.inscripciones-cost-card p {
+  max-width: 560px;
+  margin: 18px 0 0;
+  color: var(--home-soft-ink);
+  font-size: clamp(1rem, 1.15vw, 1.16rem);
+  font-weight: 540;
+  line-height: 1.5;
+}
+
+.inscripciones-cost-card ul {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inscripciones-cost-card li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--home-soft-ink);
+  font-size: clamp(1rem, 1.12vw, 1.12rem);
+  font-weight: 660;
+  line-height: 1.45;
+}
+
+.inscripciones-cost-card li::before {
+  position: absolute;
+  top: 0.66em;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--home-soft-ink);
+  content: "";
 }
 
 .inscripciones-payment-grid {
@@ -29908,12 +30095,48 @@ button {
     scroll-margin-top: 96px;
   }
 
-  .inscripciones-choice-grid {
+  .inscripciones-choice-grid,
+  .inscripciones-cost-grid {
     grid-template-columns: 1fr;
   }
 
-  .inscripciones-route-card {
+  .inscripciones-route-card,
+  .inscripciones-cost-card {
     min-height: auto;
+  }
+
+  .inscripciones-cost-table__head {
+    display: none;
+  }
+
+  .inscripciones-cost-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+
+  .inscripciones-cost-row > span {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .inscripciones-cost-row > span::before {
+    display: inline-block;
+    width: 82px;
+    color: var(--home-ink);
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .inscripciones-cost-row > span:nth-of-type(1)::before {
+    color: var(--home-pink);
+    content: "Preventa";
+  }
+
+  .inscripciones-cost-row > span:nth-of-type(2)::before {
+    content: "Normal";
   }
 
   .inscripciones-presale-note p {
@@ -30615,7 +30838,6 @@ button {
 .sedes-hero,
 .inscripciones-hero,
 .shop-hero,
-.shop-cover,
 .ticket-shop-pause {
   width: 100%;
   min-height: var(--levitate-hero-screen);
@@ -30874,7 +31096,7 @@ button {
 }
 
 .sedes-hero__image--cdmx {
-  object-position: center;
+  object-position: 74% 50%;
 }
 
 .sedes-hero__shade {
@@ -32575,7 +32797,7 @@ button {
   }
 
   .sedes-hero__image--cdmx {
-    object-position: center;
+    object-position: 76% center;
   }
 
   .sedes-hero__content {
@@ -37127,6 +37349,9 @@ button {
   --premiation-modern-pink: var(--levitate-pink-functional);
   --premiation-modern-blue: #57bdd1;
   --premiation-modern-blue-muted: #6aa4ad;
+  --premiation-rank-first: #4f98a3;
+  --premiation-rank-second: #72aeb6;
+  --premiation-rank-third: #a3c8ce;
   overflow: clip;
   background: var(--premiation-modern-bg);
   color: var(--premiation-modern-ink);
@@ -37299,6 +37524,337 @@ button {
   font-size: clamp(1rem, 1.15vw, 1.16rem);
   font-weight: 540;
   line-height: 1.58;
+}
+
+.premiation-page--modern .premiation-modern-system {
+  padding: clamp(86px, 10vw, 150px) clamp(18px, 4vw, 64px) clamp(96px, 11vw, 170px);
+  background: var(--premiation-modern-bg);
+}
+
+.premiation-page--modern .premiation-modern-system__intro {
+  display: grid;
+  max-width: 1080px;
+  row-gap: clamp(12px, 1.4vw, 18px);
+  margin-bottom: clamp(28px, 4vw, 56px);
+}
+
+.premiation-page--modern .premiation-modern-system__intro .premiation-eyebrow {
+  grid-area: auto;
+}
+
+.premiation-page--modern .premiation-modern-system__intro h2 {
+  grid-area: auto;
+  max-width: 980px;
+  margin: 0;
+  color: var(--premiation-modern-ink);
+  font-family: var(--font-body);
+  font-size: clamp(3.8rem, 6.7vw, 7.4rem);
+  font-weight: 560;
+  letter-spacing: 0;
+  line-height: 0.9;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.premiation-page--modern .premiation-modern-system__intro > p:last-child {
+  grid-area: auto;
+  max-width: 700px;
+  margin: 0;
+  justify-self: auto;
+  color: var(--premiation-modern-muted);
+  font-size: clamp(1rem, 1.14vw, 1.18rem);
+  font-weight: 540;
+  line-height: 1.56;
+}
+
+.premiation-page--modern .premiation-modern-system__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(18px, 2.8vw, 44px);
+}
+
+.premiation-page--modern .premiation-modern-medals,
+.premiation-page--modern .premiation-modern-ranking {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(28px, 3vw, 46px);
+  border: 1px solid var(--premiation-modern-line);
+  border-radius: clamp(18px, 2vw, 28px);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.22)),
+    rgba(244, 241, 235, 0.28);
+  box-shadow: 0 26px 80px rgba(42, 41, 40, 0.055);
+}
+
+.premiation-page--modern .premiation-modern-section-head {
+  display: block;
+  margin-bottom: clamp(24px, 3.2vw, 44px);
+}
+
+.premiation-page--modern .premiation-modern-section-head h2 {
+  margin: 0 0 clamp(10px, 1vw, 14px);
+  color: var(--premiation-modern-ink);
+  font-family: var(--font-body);
+  font-size: clamp(2.55rem, 3.6vw, 4.25rem);
+  font-weight: 580;
+  letter-spacing: 0;
+  line-height: 0.94;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.premiation-page--modern .premiation-modern-section-head > p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--premiation-modern-muted);
+  font-size: clamp(1rem, 1.08vw, 1.12rem);
+  font-weight: 540;
+  line-height: 1.5;
+}
+
+.premiation-page--modern .premiation-modern-medal-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.premiation-page--modern .premiation-modern-medal-row {
+  position: relative;
+  display: grid;
+  min-height: clamp(178px, 14vw, 222px);
+  align-content: end;
+  gap: 8px;
+  overflow: hidden;
+  padding: clamp(16px, 1.6vw, 24px);
+  border: 1px solid var(--premiation-modern-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 24px 70px rgba(42, 41, 40, 0.08);
+  isolation: isolate;
+  transition: border-color 240ms ease, box-shadow 240ms ease, transform 240ms var(--ease-out);
+}
+
+.premiation-page--modern .premiation-modern-medal-row::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.34)),
+    rgba(244, 241, 235, 0.12);
+  opacity: 0;
+  backdrop-filter: blur(0) saturate(1);
+  content: "";
+  pointer-events: none;
+  transition: opacity 260ms ease, backdrop-filter 280ms ease;
+}
+
+.premiation-page--modern .premiation-modern-medal-row::after {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 52%;
+  background: linear-gradient(180deg, transparent, rgba(244, 241, 235, 0.78) 78%);
+  opacity: 0.42;
+  content: "";
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.premiation-page--modern .premiation-modern-medal-row img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: min(92%, 198px);
+  height: min(92%, 198px);
+  object-fit: contain;
+  opacity: 1;
+  filter: blur(0) saturate(1) contrast(1);
+  transform: translate(-50%, -50%) scale(1.02);
+  transition:
+    filter 280ms ease,
+    opacity 260ms ease,
+    transform 320ms var(--ease-out);
+}
+
+.premiation-page--modern .premiation-modern-medal-row strong {
+  position: relative;
+  z-index: 2;
+  color: var(--premiation-modern-ink);
+  font-size: clamp(1.15rem, 1.35vw, 1.48rem);
+  font-weight: 740;
+  text-shadow: 0 1px 18px rgba(244, 241, 235, 0.82);
+  transition: opacity 220ms ease, transform 260ms var(--ease-out);
+}
+
+.premiation-page--modern .premiation-modern-medal-row span {
+  position: relative;
+  z-index: 2;
+  color: var(--premiation-modern-muted);
+  font-size: clamp(0.68rem, 0.72vw, 0.8rem);
+  font-weight: 680;
+  line-height: 1.25;
+  text-shadow: 0 1px 18px rgba(244, 241, 235, 0.82);
+  transition: opacity 220ms ease, transform 260ms var(--ease-out);
+}
+
+.premiation-page--modern .premiation-modern-medal-row.is-gold strong {
+  color: #9a6d17;
+}
+
+.premiation-page--modern .premiation-modern-medal-row.is-bronze strong {
+  color: #9c5739;
+}
+
+.premiation-page--modern .premiation-modern-medal-row.is-pink strong {
+  color: var(--premiation-modern-pink);
+}
+
+.premiation-page--modern .premiation-modern-medal-row:hover,
+.premiation-page--modern .premiation-modern-medal-row:focus-within {
+  border-color: rgba(106, 164, 173, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    0 30px 76px rgba(42, 41, 40, 0.12);
+  transform: translateY(-2px);
+}
+
+.premiation-page--modern .premiation-modern-medal-row:hover::before,
+.premiation-page--modern .premiation-modern-medal-row:focus-within::before {
+  opacity: 1;
+  backdrop-filter: blur(8px) saturate(1.04);
+}
+
+.premiation-page--modern .premiation-modern-medal-row:hover::after,
+.premiation-page--modern .premiation-modern-medal-row:focus-within::after {
+  opacity: 1;
+}
+
+.premiation-page--modern .premiation-modern-medal-row:hover img,
+.premiation-page--modern .premiation-modern-medal-row:focus-within img {
+  opacity: 0.9;
+  filter: blur(3.5px) saturate(0.98) contrast(0.98);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.premiation-page--modern .premiation-modern-medal-row:hover strong,
+.premiation-page--modern .premiation-modern-medal-row:hover span,
+.premiation-page--modern .premiation-modern-medal-row:focus-within strong,
+.premiation-page--modern .premiation-modern-medal-row:focus-within span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list {
+  display: grid;
+  gap: 0;
+  margin-top: auto;
+  overflow: hidden;
+  border: 1px solid var(--premiation-modern-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list article {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 0.7fr) minmax(150px, 0.42fr);
+  min-height: clamp(96px, 7.6vw, 126px);
+  align-content: center;
+  align-items: center;
+  gap: clamp(14px, 1.7vw, 24px);
+  padding: clamp(18px, 1.8vw, 28px);
+  border-bottom: 1px solid var(--premiation-modern-line);
+  background: transparent;
+}
+
+.premiation-page--modern .premiation-modern-ranking__list article:last-child {
+  border-bottom: 0;
+}
+
+.premiation-page--modern .premiation-modern-ranking__medal {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--premiation-modern-blue-muted);
+  background: rgba(106, 164, 173, 0.08);
+}
+
+.premiation-page--modern .premiation-modern-ranking__medal svg {
+  width: 24px;
+  height: 24px;
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-gold .premiation-modern-ranking__medal {
+  color: var(--premiation-rank-first);
+  background: rgba(79, 152, 163, 0.1);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-silver .premiation-modern-ranking__medal {
+  color: var(--premiation-rank-second);
+  background: rgba(114, 174, 182, 0.1);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-bronze .premiation-modern-ranking__medal {
+  color: var(--premiation-rank-third);
+  background: rgba(163, 200, 206, 0.12);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list strong {
+  color: var(--premiation-modern-ink);
+  font-size: clamp(2.2rem, 3.35vw, 4.2rem);
+  font-weight: 680;
+  line-height: 0.9;
+}
+
+.premiation-page--modern .premiation-modern-ranking__list p {
+  max-width: 210px;
+  margin: 0;
+  color: var(--premiation-modern-muted);
+  font-size: 0.88rem;
+  font-weight: 560;
+  line-height: 1.34;
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-gold strong {
+  color: var(--premiation-rank-first);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-silver strong {
+  color: var(--premiation-rank-second);
+}
+
+.premiation-page--modern .premiation-modern-ranking__list .is-bronze strong {
+  color: var(--premiation-rank-third);
+}
+
+.premiation-page--modern .premiation-modern-ranking__note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  margin-top: clamp(16px, 1.6vw, 22px);
+  padding: 18px 0 0;
+  border-top: 1px solid var(--premiation-modern-line);
+  color: var(--premiation-modern-muted);
+}
+
+.premiation-page--modern .premiation-modern-ranking__note svg {
+  color: var(--premiation-modern-blue-muted);
+}
+
+.premiation-page--modern .premiation-modern-ranking__note p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 .premiation-page--modern .premiation-modern-recognition,
@@ -37700,6 +38256,31 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .premiation-page--modern .premiation-modern-system__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .premiation-page--modern .premiation-modern-system__intro {
+    grid-template-columns: 1fr;
+  }
+
+  .premiation-page--modern .premiation-modern-system__intro {
+    align-items: start;
+  }
+
+  .premiation-page--modern .premiation-modern-system__intro > p:last-child {
+    justify-self: start;
+    margin-bottom: 0;
+  }
+
+  .premiation-page--modern .premiation-modern-medal-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .premiation-page--modern .premiation-modern-ranking__list {
+    grid-template-columns: 1fr;
+  }
+
   .premiation-page--modern .premiation-modern-special__panel {
     grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr);
   }
@@ -37778,12 +38359,64 @@ button {
     padding: 76px 18px;
   }
 
+  .premiation-page--modern .premiation-modern-system {
+    padding: 76px 18px 82px;
+  }
+
+  .premiation-page--modern .premiation-modern-system__intro h2 {
+    font-size: clamp(3.2rem, 14vw, 5.2rem);
+  }
+
   .premiation-page--modern .premiation-modern-intro h2,
   .premiation-page--modern .premiation-modern-heading h2,
   .premiation-page--modern .premiation-modern-mvp h2,
   .premiation-page--modern .premiation-modern-closing h2 {
     font-size: clamp(2.9rem, 13vw, 4.5rem);
     line-height: 0.92;
+  }
+
+  .premiation-page--modern .premiation-modern-medals,
+  .premiation-page--modern .premiation-modern-ranking {
+    padding-top: 30px;
+    padding-bottom: 42px;
+  }
+
+  .premiation-page--modern .premiation-modern-section-head {
+    grid-template-columns: 1fr;
+  }
+
+  .premiation-page--modern .premiation-modern-section-head > div,
+  .premiation-page--modern .premiation-modern-section-head h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .premiation-page--modern .premiation-modern-section-head h2 {
+    font-size: clamp(2.25rem, 10vw, 3.3rem);
+  }
+
+  .premiation-page--modern .premiation-modern-medal-list {
+    grid-template-columns: 1fr;
+  }
+
+  .premiation-page--modern .premiation-modern-medal-row {
+    min-height: 170px;
+    padding: 22px;
+  }
+
+  .premiation-page--modern .premiation-modern-medal-row img {
+    width: min(48%, 110px);
+    height: min(70%, 130px);
+  }
+
+  .premiation-page--modern .premiation-modern-ranking__list article {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 20px;
+  }
+
+  .premiation-page--modern .premiation-modern-ranking__list p {
+    max-width: none;
   }
 
   .premiation-page--modern .premiation-modern-recognition__grid {

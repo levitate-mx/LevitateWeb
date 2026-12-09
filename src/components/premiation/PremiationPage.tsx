@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Info,
   Lightbulb,
+  Medal,
   Megaphone,
   Music2,
   Pencil,
@@ -14,7 +15,7 @@ import {
   Users,
   WandSparkles,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { assets } from "../../data/homeContent";
 import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
 import { LevitateFooter } from "../home/LevitateFooter";
@@ -23,29 +24,29 @@ import { LevitateHeader } from "../home/LevitateHeader";
 const medalRules = [
   {
     label: "Oro",
-    description: "181–210 puntos",
-    image: "/assets/medallero-oro.webp",
+    description: "181 - 210 puntos",
+    image: "/assets/medallero-oro.png",
     alt: "Medalla de oro Levitate 2026.",
     tone: "gold",
   },
   {
     label: "Plata",
-    description: "161–180 puntos",
-    image: "/assets/medallero-plata.webp",
+    description: "161 - 180 puntos",
+    image: "/assets/medallero-plata.png",
     alt: "Medalla de plata Levitate 2026.",
     tone: "silver",
   },
   {
     label: "Bronce",
-    description: "141–160 puntos",
-    image: "/assets/medallero-bronce.webp",
+    description: "141 - 160 puntos",
+    image: "/assets/medallero-bronce.png",
     alt: "Medalla de bronce Levitate 2026.",
     tone: "bronze",
   },
   {
     label: "Participación",
-    description: "Menos de 141 puntos",
-    image: "/assets/medallero-participacion.webp",
+    description: "Menor a 141 puntos",
+    image: "/assets/medallero-participacion.png",
     alt: "Medalla de participación Levitate 2026.",
     tone: "pink",
   },
@@ -55,7 +56,7 @@ const recognitionShowcase = [
   {
     title: "Medallas",
     label: "Oro · Plata · Bronce · Participación",
-    image: "/assets/medallero-oro.webp",
+    image: "/assets/medallero-oro.png",
     alt: "Medalla de oro del medallero por puntaje Levitate.",
     copy: "Reconocimientos individuales que distinguen el puntaje obtenido, independientemente del ranking por bloque.",
   },
@@ -77,15 +78,15 @@ const recognitionShowcase = [
 
 const directRanking = [
   {
-    place: "Primer lugar",
+    place: "1er lugar",
     variant: "gold",
   },
   {
-    place: "Segundo lugar",
+    place: "2do lugar",
     variant: "silver",
   },
   {
-    place: "Tercer lugar",
+    place: "3er lugar",
     variant: "bronze",
   },
 ];
@@ -588,13 +589,8 @@ export function PremiationPage() {
   const { containerRef: heroVideoRef, shouldRenderVideo: shouldRenderHeroVideo } =
     useDeferredDecorativeVideo<HTMLElement>("0px");
 
-  useEffect(() => {
-    const sectionId = window.location.hash.slice(1);
-    if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: "instant" });
-  }, []);
-
   return (
-    <main className="premiation-page premiation-page--modern levitate-home-redesign editorial-event">
+    <main className="premiation-page premiation-page--modern levitate-home-redesign">
       <section className={`premiation-hero${shouldRenderHeroVideo ? "" : " is-video-loading"}`} id="inicio" ref={heroVideoRef}>
         <div className="levitate-video-fallback" aria-hidden="true" />
         {shouldRenderHeroVideo ? (
@@ -615,47 +611,69 @@ export function PremiationPage() {
         <LevitateHeader activeLabel="Premiación" useRootLinks variant="pill" />
         <div className="premiation-hero__content">
           <p className="premiation-eyebrow">Premiación</p>
-          <h1>Reconocemos tu <em>talento.</em></h1>
+          <h1>Reconocemos tu talento.</h1>
         </div>
       </section>
 
-      <section className="premiation-modern-system" id="sistema" aria-labelledby="medallero-title">
+      <section className="premiation-modern-system" id="sistema">
         <div className="premiation-modern-shell">
           <header className="premiation-modern-system__intro">
-            <div>
-              <p className="premiation-eyebrow">Sistema de evaluación</p>
-              <h2 id="medallero-title">Medallero por <em>puntaje.</em></h2>
-            </div>
-            <p>Cada coreografía inscrita recibe una medalla según su puntaje final.</p>
+            <p className="premiation-eyebrow">Sistema de evaluación</p>
+            <h2>Cómo se reconoce cada resultado.</h2>
+            <p>
+              Cada coreografía se reconoce por puntaje y, cuando existe competencia directa, también por su posición
+              dentro del bloque.
+            </p>
           </header>
 
-          <dl className="premiation-medal-guide">
-            {medalRules.map((rule) => (
-              <div key={rule.label}>
-                <dt>
-                  <img src={rule.image} alt={rule.alt} width={960} height={1200} loading="lazy" />
-                  <span>{rule.label}</span>
-                </dt>
-                <dd>{rule.description}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="premiation-modern-system__grid">
+            <article className="premiation-modern-medals">
+              <header className="premiation-modern-section-head">
+                <h2>Medallero por puntaje.</h2>
+                <p>Se entrega a cada coreografía inscrita de acuerdo con el puntaje final obtenido.</p>
+              </header>
 
-          <section className="premiation-block-ranking" aria-labelledby="block-ranking-title">
-            <div>
-              <h3 id="block-ranking-title">Ranking por bloque</h3>
-              <p>
-                Dos o más participantes compiten por un lugar en el mismo bloque cuando coinciden
-                en división, género, nivel y categoría.
-              </p>
-            </div>
-            <div>
-              <ol aria-label="Lugares del bloque">
-                {directRanking.map((rank) => <li key={rank.place}>{rank.place}</li>)}
-              </ol>
-              <p>Un primer lugar puede recibir cualquiera de las cuatro medallas según su puntaje final.</p>
-            </div>
-          </section>
+              <div className="premiation-modern-medal-list">
+                {medalRules.map((rule) => (
+                  <div className={`premiation-modern-medal-row is-${rule.tone}`} key={rule.label}>
+                    <img src={rule.image} alt={rule.alt} loading="lazy" />
+                    <strong>{rule.label}</strong>
+                    <span>{rule.description}</span>
+                  </div>
+                ))}
+              </div>
+            </article>
+
+            <article className="premiation-modern-ranking">
+              <header className="premiation-modern-section-head">
+                <h2>Ranking por bloque.</h2>
+                <p>
+                  Cuando dos o más participantes comparten división, género, nivel y categoría, compiten por una posición
+                  dentro de su bloque.
+                </p>
+              </header>
+
+              <div className="premiation-modern-ranking__list" aria-label="Lugares del ranking por bloque">
+                {directRanking.map((rank) => (
+                  <article className={`is-${rank.variant}`} key={rank.place}>
+                    <span className="premiation-modern-ranking__medal" aria-label={`Medalla ${rank.place}`}>
+                      <Medal aria-hidden="true" size={24} strokeWidth={2.15} />
+                    </span>
+                    <strong>{rank.place}</strong>
+                    <p>Posición competitiva dentro del bloque.</p>
+                  </article>
+                ))}
+              </div>
+
+              <aside className="premiation-modern-ranking__note">
+                <Info aria-hidden="true" size={22} />
+                <p>
+                  El medallero es independiente del ranking. Por eso puede existir un primer lugar con medalla de oro,
+                  plata, bronce o participación.
+                </p>
+              </aside>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -664,7 +682,7 @@ export function PremiationPage() {
           <header className="premiation-modern-heading">
             <div>
               <p className="premiation-eyebrow">Reconocimientos Levitate</p>
-              <h2>Lo que se entrega en <em>escena.</em></h2>
+              <h2>Lo que se entrega en escena.</h2>
             </div>
             <p>Reconocimientos que celebran el resultado, el trabajo colectivo y la propuesta artística.</p>
           </header>
@@ -691,7 +709,7 @@ export function PremiationPage() {
           <header className="premiation-modern-heading">
             <div>
               <p className="premiation-eyebrow">Criterios de selección</p>
-              <h2>Premios <em>especiales</em> por bloque.</h2>
+              <h2>Premios especiales por bloque.</h2>
             </div>
           </header>
 
@@ -755,7 +773,7 @@ export function PremiationPage() {
         <div className="premiation-modern-shell premiation-modern-mvp__grid">
           <div>
             <p className="premiation-eyebrow">MVP Levitate</p>
-            <h2>El puntaje más alto del <em>evento.</em></h2>
+            <h2>El puntaje más alto del evento.</h2>
             <p>
               Se concede a la rutina con el puntaje más alto de toda la competencia, sin importar nivel, división o
               categoría.

@@ -47,7 +47,7 @@ const motionMusicRequirements = [
 
 export function MotionGenresPage() {
   return (
-    <main className="ed-guide rules-page rules-page--aerial levitate-home-redesign motion-genres-page motion-genres-page--redesign">
+    <main className="rules-page rules-page--aerial levitate-home-redesign motion-genres-page motion-genres-page--redesign">
       <LevitateHeader activeLabel="Modalidades" useRootLinks variant="pill" />
 
       <section className="rules-hero motion-genres-hero-redesign" id="generos-motion">
@@ -64,7 +64,7 @@ export function MotionGenresPage() {
         </div>
 
         <div className="rules-hero__mark" aria-hidden="true">
-          <img src={assets.communityKidsStage} alt="" fetchPriority="high" />
+          <img src={assets.communityKidsStage} alt="" />
           <div>
             <span>Levitate MX</span>
             <strong>L</strong>
@@ -76,12 +76,12 @@ export function MotionGenresPage() {
         <div className="rules-aerial-program__section rules-aerial-program__section--genres">
           <div className="rules-aerial-program__heading">
             <p className="rules-aerial-kicker">Géneros que participan</p>
-            <h2>Estilos en competencia.</h2>
+            <h3>Estilos en competencia.</h3>
           </div>
           <div className="rules-aerial-genre-grid motion-program__genre-grid">
             {primavera2027MotionGenres.map((genre) => (
               <article className="rules-aerial-genre-card" key={genre.title}>
-                <h3>{genre.title}</h3>
+                <h4>{genre.title}</h4>
                 <p>{genre.text}</p>
               </article>
             ))}
@@ -91,13 +91,13 @@ export function MotionGenresPage() {
         <div className="rules-aerial-program__section rules-aerial-program__section--categories">
           <div className="rules-aerial-program__heading">
             <p className="rules-aerial-kicker">Categorías</p>
-            <h2>Formatos de participación.</h2>
+            <h3>Formatos de participación.</h3>
           </div>
           <div className="rules-aerial-category-grid motion-program__category-grid">
             {motionCategories.map((category) => (
               <article className="rules-aerial-category-card" key={category.title}>
                 <div>
-                  <h3>{category.title}</h3>
+                  <h4>{category.title}</h4>
                   <p>{category.text}</p>
                 </div>
                 <ul aria-label={`Formato ${category.title}`}>
@@ -113,7 +113,7 @@ export function MotionGenresPage() {
         <div className="rules-aerial-program__section rules-aerial-program__section--divisions">
           <div className="rules-aerial-program__heading">
             <p className="rules-aerial-kicker">Divisiones</p>
-            <h2>Rangos por edad.</h2>
+            <h3>Rangos por edad.</h3>
           </div>
           <div className="rules-aerial-division-table" role="table" aria-label="Divisiones por edad y tiempo de ejecución">
             <div className="rules-aerial-division-table__head" role="row">
@@ -140,7 +140,7 @@ export function MotionGenresPage() {
         <div className="rules-aerial-program__section rules-aerial-program__section--music">
           <div className="rules-aerial-program__heading">
             <p className="rules-aerial-kicker">Entrega</p>
-            <h2>Música.</h2>
+            <h3>Música.</h3>
           </div>
           <ul className="rules-aerial-music-list">
             {motionMusicRequirements.map((requirement) => (
