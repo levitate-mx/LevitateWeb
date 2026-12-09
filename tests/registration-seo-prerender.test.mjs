@@ -13,8 +13,9 @@ after(async () => { await renderer?.dispose(); });
 test('the public home prerender contains the real React heading, navigation and content without browser globals', () => {
   assert.equal(typeof window, 'undefined');
   const html = renderer.render('/');
-  assert.match(html, /<main class="levitate-page levitate-home-redesign"/);
-  assert.match(html, /<h1>Competir se siente distinto\.<\/h1>/);
+  assert.match(html, /<main\b[^>]*class="[^"]*\bed-home\b[^"]*"/);
+  const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s);
+  assert.equal(heading?.[1].replace(/<[^>]*>/g, ''), 'Competir se siente distinto.');
   assert.match(html, /Competencia Nacional de Danza/);
   assert.match(html, /levitate-home-nav-portal/);
   assert.match(html, /href="\/inscripciones"/);

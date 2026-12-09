@@ -30,7 +30,8 @@ test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open acad
   assert.match(home, /title: "Nuevo Teatro Silvia Pinal",\s*city: "Ciudad de México"/);
   assert.match(home, /href: "\/sedes\/cdmx"/);
   assert.match(home, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);
-  assert.match(home, /value: "2", label: "sedes actuales"/);
+  const editorial = await source("../src/components/home/EditorialStory.tsx");
+  assert.match(editorial, /value: "2", label: "sedes actuales"/);
   assert.match(header, /label: "CDMX", href: "\/sedes\/cdmx"/);
   assert.match(events, /slug: "cdmx"/);
   assert.match(events, /image: "\/assets\/sedes-cdmx-angel-independencia\.jpg"/);

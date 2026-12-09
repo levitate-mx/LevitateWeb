@@ -25,7 +25,7 @@ test("Orizaba is the open public venue while the Veracruz route remains an alias
   assert.match(sede, /SedesPage\(\{ venueKey = "veracruz" \}/);
   assert.match(sede, /hasRegistrationAction = venueKey === "edomex" \|\| venueKey === "veracruz" \|\| venueKey === "cdmx"/);
   assert.doesNotMatch(sede, /Descargar convocatoria/);
-  assert.match(home, /href="\/sedes\/orizaba"/);
+  assert.match(home, /href: "\/sedes\/orizaba"/);
   assert.match(header, /label: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
   assert.match(header, /title: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
   assert.match(header, /label: "Orizaba", href: "\/sedes\/orizaba"/);
