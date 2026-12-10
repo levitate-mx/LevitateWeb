@@ -15496,8 +15496,8 @@ button {
 .ticket-shop--existing-order {
   min-height: var(--levitate-hero-screen);
   display: grid;
-  align-items: end;
-  padding-bottom: var(--levitate-hero-bottom-pad);
+  place-items: center;
+  padding-block: 112px 24px;
 }
 
 .ticket-shop-existing-order {
@@ -16140,6 +16140,28 @@ button {
   letter-spacing: 0.14em;
   line-height: 1;
   text-transform: uppercase;
+}
+
+.ticket-shop-payment__return {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ticket-shop-line);
+  border-radius: 999px;
+  color: var(--ticket-shop-ink);
+  font-size: .875rem;
+  font-weight: 720;
+  letter-spacing: normal;
+  line-height: 1.25;
+  text-decoration: none;
+  text-transform: none;
+}
+
+.ticket-shop-payment__return:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  color: var(--ticket-shop-pink);
 }
 
 .ticket-shop-cart header > div {
@@ -16968,9 +16990,20 @@ button {
   }
 }
 
+@media (min-width: 761px) and (max-width: 1120px) {
+  /* The fixed navigation uses two rows at tablet widths. */
+  .ticket-shop--existing-order {
+    padding-top: 186px;
+  }
+}
+
 @media (max-width: 760px) {
   .ticket-shop {
     padding-top: 138px;
+  }
+
+  .ticket-shop--existing-order {
+    padding-top: 104px;
   }
 
   .ticket-shop-how--intro h1 {

@@ -1,5 +1,6 @@
 import type { ChangeEvent, FormEvent } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Camera,
   CalendarDays,
@@ -736,6 +737,11 @@ function writeCheckoutCookie(name: string, buyerData: BuyerData, order: ShopOrde
   writeCookieValue(name, JSON.stringify({ buyerData: storedBuyerData, order: storedOrder }));
 }
 
+function isCurrentTicketCheckout(orderId: string) {
+  const saved = readCheckoutCookie(ticketCheckoutCookieName);
+  return !saved || saved.order.id === orderId;
+}
+
 function normalizePhone(value: string) {
   return value.replace(/\D/g, "").slice(0, 15);
 }
@@ -1105,16 +1111,7 @@ export function ShopPage({ initialMode }: { initialMode?: ShopMode }) {
     return <PhotoVideoShopPage />;
   }
 
-  const linkedOrder = getLinkedShopOrderLookup();
-  const storedOrder = readCheckoutCookie(ticketCheckoutCookieName)?.order;
-  const canAccessExistingOrder = Boolean(linkedOrder || storedOrder?.accessToken);
-
-  return (
-    <TicketShopPage
-      existingOrderOnly={ticketSalesClosed && canAccessExistingOrder}
-      salesClosed={ticketSalesClosed}
-    />
-  );
+  return <TicketShopPage salesClosed={ticketSalesClosed} />;
 }
 
 function ShopTicketQrCard({ ticket }: { ticket: ShopEventTicket }) {
@@ -1156,13 +1153,7 @@ function ShopTicketQrCard({ ticket }: { ticket: ShopEventTicket }) {
   );
 }
 
-function TicketShopPage({
-  existingOrderOnly = false,
-  salesClosed = false,
-}: {
-  existingOrderOnly?: boolean;
-  salesClosed?: boolean;
-}) {
+function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
   const isSinglePassPresale = useSinglePassPresale();
   const ticketProducts = useMemo(() => getTicketProducts(isSinglePassPresale), [isSinglePassPresale]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -1179,8 +1170,13 @@ function TicketShopPage({
   const [cartItems, setCartItems] = useState<TicketCartItem[]>(() => (
     readCartCookie(ticketCartCookieName, normalizeStoredTicketCartItem)
   ));
-  const [storedCheckout] = useState<PersistedShopCheckout | null>(() => readCheckoutCookie(ticketCheckoutCookieName));
   const [linkedOrderLookup] = useState(() => getLinkedShopOrderLookup());
+  const [isNewPurchase] = useState(() => (
+    typeof window !== "undefined" && !linkedOrderLookup && new URLSearchParams(window.location.search).get("compra") === "nueva"
+  ));
+  const [storedCheckout] = useState(() => (
+    linkedOrderLookup || isNewPurchase ? null : readCheckoutCookie(ticketCheckoutCookieName)
+  ));
   const [buyerData, setBuyerData] = useState<BuyerData>(() => storedCheckout?.buyerData ?? {
     curp: "",
     email: "",
@@ -1201,7 +1197,7 @@ function TicketShopPage({
   const [isProofSubmitted, setIsProofSubmitted] = useState(Boolean(storedCheckout?.order.proof));
   const [selectedProofFile, setSelectedProofFile] = useState<File | null>(null);
   const [shopOrder, setShopOrder] = useState<ShopOrder | null>(storedCheckout?.order ?? null);
-  const paymentSectionRef = useRef<HTMLElement | null>(null);
+  const existingOrderOnly = Boolean(linkedOrderLookup || (salesClosed && shopOrder?.accessToken));
   const proofInputRef = useRef<HTMLInputElement | null>(null);
   const selectedPaymentMethod = ticketPaymentMethods[0];
   const cartLines = useMemo(
@@ -1254,18 +1250,13 @@ function TicketShopPage({
             ? "Pago aprobado. Tus accesos con QR ya están disponibles."
             : "Orden recuperada. Consulta aquí el estado de tu pago.",
         );
-        writeCheckoutCookie(ticketCheckoutCookieName, recoveredBuyerData, order);
-
-        if (linkedOrderLookup) {
-          setCartItems([]);
-          clearCookieValue(ticketCartCookieName);
-          setIsCartOpen(true);
+        if (isCurrentTicketCheckout(order.id)) {
+          writeCheckoutCookie(ticketCheckoutCookieName, recoveredBuyerData, order);
         }
       })
       .catch((error) => {
         if (!isCancelled && linkedOrderLookup) {
           setBuyerError(error instanceof Error ? error.message : "No pudimos recuperar los boletos.");
-          setIsCartOpen(true);
         }
       });
 
@@ -1273,18 +1264,6 @@ function TicketShopPage({
       isCancelled = true;
     };
   }, [linkedOrderLookup, storedCheckout]);
-
-  useEffect(() => {
-    if (!linkedOrderLookup || !shopOrder) {
-      return undefined;
-    }
-
-    const animationFrame = window.requestAnimationFrame(() => {
-      paymentSectionRef.current?.scrollIntoView({ block: "start" });
-    });
-
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [linkedOrderLookup, shopOrder?.id]);
 
   useEffect(() => {
     const orderId = shopOrder?.id;
@@ -1311,7 +1290,9 @@ function TicketShopPage({
         setOrderReference(getShopPaymentReference(order));
         setProofFileName(order.proof?.fileName ?? "");
         setIsProofSubmitted(Boolean(order.proof));
-        writeCheckoutCookie(ticketCheckoutCookieName, recoveredBuyerData, order);
+        if (isCurrentTicketCheckout(order.id)) {
+          writeCheckoutCookie(ticketCheckoutCookieName, recoveredBuyerData, order);
+        }
 
         if (order.status === "paid" && order.tickets?.length) {
           setProofMessage("Pago aprobado. Tus accesos con QR ya están disponibles.");
@@ -1338,11 +1319,11 @@ function TicketShopPage({
   }, [isSinglePassPresale, shopOrder?.accessToken, shopOrder?.id, shopOrder?.status]);
 
   useEffect(() => {
-    writeCartCookie(ticketCartCookieName, cartItems);
-  }, [cartItems]);
+    if (!linkedOrderLookup) writeCartCookie(ticketCartCookieName, cartItems);
+  }, [cartItems, linkedOrderLookup]);
 
   useEffect(() => {
-    if (!isCartOpen && !isSalesClosedNoticeOpen) {
+    if (existingOrderOnly || (!isCartOpen && !isSalesClosedNoticeOpen)) {
       return undefined;
     }
 
@@ -1364,7 +1345,7 @@ function TicketShopPage({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isCartOpen, isSalesClosedNoticeOpen]);
+  }, [existingOrderOnly, isCartOpen, isSalesClosedNoticeOpen]);
 
   const clearPaymentProof = () => {
     setProofError("");
@@ -1527,6 +1508,9 @@ function TicketShopPage({
       setProofFileName(payload.order.proof?.fileName ?? "");
       setIsProofSubmitted(Boolean(payload.order.proof));
       writeCheckoutCookie(ticketCheckoutCookieName, confirmedBuyerData, payload.order);
+      if (isNewPurchase) {
+        window.history.replaceState(window.history.state, "", "/taquilla");
+      }
       setProofMessage("Orden generada. Usa esta referencia como concepto de transferencia.");
     } catch (error) {
       setBuyerError(error instanceof Error ? error.message : "No pudimos generar la orden.");
@@ -1621,9 +1605,11 @@ function TicketShopPage({
       setProofFileName(payload.order.proof?.fileName ?? file.name);
       setIsProofSubmitted(true);
       setSelectedProofFile(null);
-      setCartItems([]);
-      clearCookieValue(ticketCartCookieName);
-      writeCheckoutCookie(ticketCheckoutCookieName, buyerData, payload.order);
+      if (isCurrentTicketCheckout(payload.order.id)) {
+        setCartItems([]);
+        clearCookieValue(ticketCartCookieName);
+        writeCheckoutCookie(ticketCheckoutCookieName, buyerData, payload.order);
+      }
       setProofMessage("Comprobante cargado. Administración revisará tu pago y te contactará por WhatsApp.");
     } catch (error) {
       setProofError(error instanceof Error ? error.message : "No pudimos subir el comprobante.");
@@ -1688,9 +1674,20 @@ function TicketShopPage({
   );
 
   const renderTransferCheckout = () => (
-    <section className="ticket-shop-payment" aria-label="Checkout por transferencia" aria-live="polite" ref={paymentSectionRef}>
+    <section className="ticket-shop-payment" aria-label="Checkout por transferencia" aria-live="polite">
       <header>
-        <CreditCard aria-hidden="true" size={22} />
+        {shopOrder?.status === "paid" || existingOrderOnly ? (
+          <a
+            className="ticket-shop-payment__return"
+            href="/taquilla?compra=nueva"
+            onClick={() => {
+              if (shopOrder && isCurrentTicketCheckout(shopOrder.id)) clearCookieValue(ticketCartCookieName);
+            }}
+          >
+            <ArrowLeft aria-hidden="true" size={17} />
+            {shopOrder?.status === "paid" && !salesClosed ? "Comprar más boletos" : "Volver a la taquilla"}
+          </a>
+        ) : <CreditCard aria-hidden="true" size={22} />}
         <span>Checkout</span>
       </header>
 
