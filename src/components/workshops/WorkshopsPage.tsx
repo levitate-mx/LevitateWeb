@@ -164,11 +164,6 @@ export function WorkshopsPage() {
               disciplinas, docentes y horarios de esta edición.
             </p>
           </div>
-          <div className="workshops-coming-soon__status" aria-label="Programación 2027 en preparación">
-            <span>Edición</span>
-            <strong>2027</strong>
-            <small>Programación en preparación</small>
-          </div>
         </div>
       </section>
 
