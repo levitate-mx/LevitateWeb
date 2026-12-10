@@ -2506,34 +2506,6 @@ function PhotoVideoShopPage() {
     }
   };
 
-  const renderIntro = () => (
-    <section className="ticket-shop-how ticket-shop-how--intro media-shop-how--intro" aria-labelledby="media-shop-title">
-      <div>
-        <h1 id="media-shop-title">Fotografía y Video.</h1>
-      </div>
-      <div className="ticket-shop-how__grid">
-        <article>
-          <Camera aria-hidden="true" size={24} />
-          <strong>Elige tu paquete</strong>
-          <ul>
-            <li>Paquete all inclusive.</li>
-            <li>El costo cambia por tipo de participación.</li>
-          </ul>
-        </article>
-        <article>
-          <CreditCard aria-hidden="true" size={24} />
-          <strong>Paga por transferencia</strong>
-          <span>El checkout muestra el total final, datos bancarios, referencia única y carga de comprobante.</span>
-        </article>
-        <article>
-          <FileCheck2 aria-hidden="true" size={24} />
-          <strong>Recibe tu material</strong>
-          <span>Cuando administración confirme el pago, recibirás la confirmación por correo y WhatsApp.</span>
-        </article>
-      </div>
-    </section>
-  );
-
 	  const renderTransferCheckout = () => {
     const selectedTargets = selectedMediaSelections.map((selection) => getMediaPaymentTargetLabel(selection.dance));
     const paymentTargets = selectedTargets.length ? selectedTargets : getShopOrderMediaTargets(shopOrder);
@@ -2635,14 +2607,16 @@ function PhotoVideoShopPage() {
       <LevitateHeader activeLabel="Tienda" tone="light" useRootLinks variant="pill" />
 
       <section className="ticket-shop media-shop" id="foto-video" aria-labelledby="media-shop-title">
-        {renderIntro()}
+        <header className="ticket-shop-how ticket-shop-how--intro">
+          <h1 id="media-shop-title">Fotografía y Video.</h1>
+        </header>
 
         <div className="ticket-shop__layout">
           <div className="ticket-shop__main">
             <section className="ticket-shop-deadline ticket-shop-deadline--inline media-shop-package-strip" aria-label="Paquete all inclusive">
               <Camera aria-hidden="true" size={22} />
               <span>
-                <strong>Recibe tu paquete</strong> 15 días hábiles posterior al evento.
+                <strong>Recibe tu paquete</strong> de 15 a 20 días hábiles después del evento.
               </span>
               <button
                 aria-controls="media-shop-checkout"
