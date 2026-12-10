@@ -61,7 +61,7 @@ test("Orizaba keeps the established Veracruz storage key without renaming the Me
 test("Primavera 2027 guide stays compact and sends music through academy registration", async () => {
   const sede = await source("../src/components/sedes/SedesPage.tsx");
   const guideStart = sede.indexOf("const primavera2027GuideItems");
-  const guideEnd = sede.indexOf("const hotelDocumentDownloads", guideStart);
+  const guideEnd = sede.indexOf("\n];", guideStart);
   const guide = sede.slice(guideStart, guideEnd);
 
   assert.ok(guideStart >= 0 && guideEnd > guideStart);

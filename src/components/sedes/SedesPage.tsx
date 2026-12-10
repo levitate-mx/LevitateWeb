@@ -122,25 +122,6 @@ const primavera2027GuideItems = [
     href: "/registro/academias",
   },
 ];
-const hotelDocumentDownloads = [
-  {
-    fileName: "Hotel_Levitate2026.pdf",
-    href: "/assets/hotel-levitate-2026.pdf",
-  },
-];
-
-function downloadHotelDocuments() {
-  hotelDocumentDownloads.forEach((documentDownload, index) => {
-    window.setTimeout(() => {
-      const link = document.createElement("a");
-      link.href = documentDownload.href;
-      link.download = documentDownload.fileName;
-      document.body.append(link);
-      link.click();
-      link.remove();
-    }, index * 120);
-  });
-}
 
 const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
   edomex: {
@@ -666,9 +647,9 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
             <strong>{venue.hotel.name}</strong>
             <span>{venue.hotel.copy}</span>
             <small>{venue.hotel.distance}</small>
-            <button onClick={downloadHotelDocuments} type="button">
+            <a href="/hospedaje">
               Ver hospedaje <ArrowRight aria-hidden="true" size={18} />
-            </button>
+            </a>
           </div>
           <figure className="sedes-hotel-cta__media">
             <img src={venue.hotel.image} alt={venue.hotel.name} loading="lazy" />

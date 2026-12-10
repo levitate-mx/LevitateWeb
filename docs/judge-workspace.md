@@ -22,7 +22,7 @@ existing scores survive opening the checklist and local checkbox edits do not
 submit grades. When only a numeric grade exists, the existing initializer marks
 the first requirements in order to reproduce that grade. Explicit checklist IDs
 in a local draft take precedence and remain unchanged. This repair does not update the historical checklist catalogue
-to every modality in `niveles-obligatorios-aerial-otono-2026.pdf`.
+to every modality in `niveles-obligatorios-aerial.pdf`.
 
 The website build runs `scripts/version-judge-web-assets.mjs` after Flutter
 packaging. It adds a content revision to the bootstrap URL and its `mainJsPath`,

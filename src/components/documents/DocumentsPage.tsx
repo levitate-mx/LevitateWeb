@@ -1,6 +1,5 @@
 import {
   ArrowUpRight,
-  BedDouble,
   ClipboardList,
   FileCheck2,
   FilePenLine,
@@ -13,77 +12,60 @@ import { convocatoria2027PdfHref } from "../../data/convocatoriaPrimavera2027";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
-type DocumentCategory = "Convocatoria" | "Formatos" | "Reglamentos" | "Hospedaje";
+type DocumentCategory = "Convocatoria" | "Formatos" | "Reglamentos";
 
 type LevitateDocument = {
   title: string;
   href: string;
-  fileName: string;
   category: DocumentCategory;
   context: string;
   icon: LucideIcon;
 };
 
-const documentFilters = ["Todos", "Convocatoria", "Formatos", "Reglamentos", "Hospedaje"] as const;
+const documentFilters = ["Todos", "Convocatoria", "Formatos", "Reglamentos"] as const;
 
-const levitateDocuments: LevitateDocument[] = [
+const documentEntries: LevitateDocument[] = [
   {
-    title: "Convocatoria Primavera 2027",
+    title: "Convocatoria Nacional",
     href: convocatoria2027PdfHref,
-    fileName: "convocatoria-2027.pdf",
     category: "Convocatoria",
     context: "Próxima edición · Orizaba y CDMX",
     icon: ClipboardList,
   },
   {
-    title: "Convocatoria Nacional Otoño 2026",
-    href: "/assets/convocatoria-nacional-otono-2026.pdf?v=20260917",
-    fileName: "convocatoria-nacional-otono-2026.pdf",
-    category: "Convocatoria",
-    context: "Archivo · Otoño 2026",
-    icon: ClipboardList,
-  },
-  {
-    title: "Autorización de Uso de Imágenes y Declaración de Responsabilidad Otoño 2026",
-    href: "/assets/autorizacion-uso-imagenes-responsabilidad-otono-2026.pdf",
-    fileName: "autorizacion-uso-imagenes-responsabilidad-otono-2026.pdf",
+    title: "Autorización de Uso de Imágenes y Declaración de Responsabilidad",
+    href: "/assets/autorizacion-uso-imagenes-responsabilidad.pdf",
     category: "Formatos",
-    context: "Otoño 2026",
+    context: "Participantes",
     icon: FilePenLine,
   },
   {
-    title: "Reglamento Levitate Motion Primavera 2026",
-    href: "/assets/reglamento-levitate-primavera-2026-motion.pdf",
-    fileName: "reglamento-levitate-primavera-2026-motion.pdf",
+    title: "Reglamento Levitate Motion",
+    href: "/assets/reglamento-levitate-motion.pdf",
     category: "Reglamentos",
     context: "Motion",
     icon: FileCheck2,
   },
   {
-    title: "Reglamento Levitate Aerial Primavera 2026",
-    href: "/assets/reglamento-levitate-primavera-2026-aerial.pdf",
-    fileName: "reglamento-levitate-primavera-2026-aerial.pdf",
+    title: "Reglamento Levitate Aerial",
+    href: "/assets/reglamento-levitate-aerial.pdf",
     category: "Reglamentos",
     context: "Aerial",
     icon: FileCheck2,
   },
   {
-    title: "Niveles Obligatorios Aerial Otoño 2026",
-    href: "/assets/niveles-obligatorios-aerial-otono-2026.pdf",
-    fileName: "niveles-obligatorios-aerial-otono-2026.pdf",
+    title: "Niveles Obligatorios Aerial",
+    href: "/assets/niveles-obligatorios-aerial.pdf",
     category: "Reglamentos",
     context: "Aerial",
     icon: ListChecks,
   },
-  {
-    title: "Hotel Levitate 2026",
-    href: "/assets/hotel-levitate-2026.pdf",
-    fileName: "hotel-levitate-2026.pdf",
-    category: "Hospedaje",
-    context: "Hotel sede",
-    icon: BedDouble,
-  },
 ];
+
+const levitateDocuments = documentEntries.map((document) => ({
+  ...document,
+  fileName: document.href.slice(document.href.lastIndexOf("/") + 1),
+}));
 
 const normalizeSearchValue = (value: string) =>
   value

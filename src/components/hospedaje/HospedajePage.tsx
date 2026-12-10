@@ -1,14 +1,6 @@
-import { ArrowRight, FileText, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-
-const lodgingDocuments = [
-  {
-    title: "Información del hotel · archivo 2026",
-    description: "Documento histórico de la edición Estado de México · Otoño 2026.",
-    href: "/assets/hotel-levitate-2026.pdf",
-  },
-];
 
 export function HospedajePage() {
   return (
@@ -43,27 +35,6 @@ export function HospedajePage() {
             </span>
           </div>
         </article>
-        <article>
-          <div className="hospedaje-info__marker">01</div>
-          <div>
-            <strong>Documento de la edición concluida</strong>
-            <span>
-              Consulta el documento únicamente como referencia histórica; no representa una oferta vigente para 2027.
-            </span>
-          </div>
-        </article>
-        <div className="hospedaje-documents" aria-label="Documentos de hospedaje">
-          {lodgingDocuments.map((document) => (
-            <a href={document.href} key={document.href} rel="noreferrer" target="_blank">
-              <FileText aria-hidden="true" size={26} />
-              <span>
-                <strong>{document.title}</strong>
-                <small>{document.description}</small>
-              </span>
-              <ArrowRight aria-hidden="true" size={18} />
-            </a>
-          ))}
-        </div>
         <a href="/sedes/estado-de-mexico">
           Ver archivo de la sede Edo. Méx. <ArrowRight aria-hidden="true" size={18} />
         </a>

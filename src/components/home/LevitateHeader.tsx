@@ -23,8 +23,8 @@ type PillMenuSection = {
   links?: PillMenuLink[];
 };
 
-const motionRegulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-motion.pdf";
-const aerialRegulationsPdfHref = "/assets/reglamento-levitate-primavera-2026-aerial.pdf";
+const motionRegulationsPdfHref = "/assets/reglamento-levitate-motion.pdf";
+const aerialRegulationsPdfHref = "/assets/reglamento-levitate-aerial.pdf";
 const documentsHubHref = "/documentos";
 
 const navItems: NavItem[] = [
@@ -48,7 +48,7 @@ const navItems: NavItem[] = [
         children: [
           { label: "Géneros", href: "/modalidades/levitate-motion/generos" },
           { label: "Evaluación", href: "/evaluaciones" },
-          { label: "Reglamento 2026 · archivo", href: motionRegulationsPdfHref, download: true },
+          { label: "Reglamento", href: motionRegulationsPdfHref, download: true },
         ],
       },
       {
@@ -57,7 +57,7 @@ const navItems: NavItem[] = [
         children: [
           { label: "Niveles", href: "/modalidades/levitate-aerial/evaluacion" },
           { label: "Evaluación", href: "/modalidades/levitate-aerial/evaluacion" },
-          { label: "Reglamento 2026 · archivo", href: aerialRegulationsPdfHref, download: true },
+          { label: "Reglamento", href: aerialRegulationsPdfHref, download: true },
         ],
       },
       {

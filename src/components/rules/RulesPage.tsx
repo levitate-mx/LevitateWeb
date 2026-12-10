@@ -67,7 +67,7 @@ type RulesContent = {
   processCards: RulesProcessCard[];
 };
 
-const aerialObligatoriosPdfHref = "/assets/niveles-obligatorios-aerial-otono-2026.pdf";
+const aerialObligatoriosPdfHref = "/assets/niveles-obligatorios-aerial.pdf";
 
 const motionRuleCards: RuleCard[] = [
   {
@@ -400,17 +400,16 @@ function AerialProgram() {
               rutina.
             </p>
             <p>
-              Referencia histórica: el PDF disponible corresponde a Otoño 2026 y no sustituye la convocatoria
-              Primavera 2027.
+              Consulta la convocatoria vigente para confirmar los requisitos de tu edición.
             </p>
             <a
-              aria-label="Descargar PDF de obligatorios Aerial Otono 2026"
+              aria-label="Descargar PDF de obligatorios Aerial"
               className="rules-aerial-download"
-              download="NIVELES - OBLIGATORIOS AERIAL OTONO 2026.pdf"
+              download
               href={aerialObligatoriosPdfHref}
             >
               <FileText aria-hidden="true" size={18} />
-              <span>Obligatorios Aerial · Otoño 2026</span>
+              <span>Niveles Obligatorios Aerial</span>
               <small>Archivo de referencia · Descargar PDF</small>
             </a>
           </div>
@@ -533,7 +532,7 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
               href={convocatoria2027PdfHref}
             >
               <FileText aria-hidden="true" size={18} />
-              <span>Convocatoria 2027</span>
+              <span>Convocatoria Nacional</span>
             </a>
           ) : null}
         </div>

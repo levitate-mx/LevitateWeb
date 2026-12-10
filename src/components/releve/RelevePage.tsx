@@ -65,7 +65,7 @@ export function RelevePage() {
           </h1>
           <a className="releve-hero__download" href={convocatoria2027PdfHref} target="_blank" rel="noreferrer">
             <FileText aria-hidden="true" size={18} />
-            <span>Convocatoria 2027</span>
+            <span>Convocatoria Nacional</span>
           </a>
         </div>
       </section>

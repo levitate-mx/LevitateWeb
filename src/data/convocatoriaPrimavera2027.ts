@@ -1,4 +1,4 @@
-export const convocatoria2027PdfHref = "/assets/convocatoria-2027.pdf";
+export const convocatoria2027PdfHref = "/assets/convocatoria.pdf";
 
 export type Primavera2027Genre = {
   title: string;

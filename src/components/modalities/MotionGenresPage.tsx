@@ -57,7 +57,7 @@ export function MotionGenresPage() {
           </h1>
           <a className="rules-hero__download" download href={convocatoria2027PdfHref}>
             <FileText aria-hidden="true" size={18} />
-            <span>Convocatoria 2027</span>
+            <span>Convocatoria Nacional</span>
           </a>
         </div>
 
