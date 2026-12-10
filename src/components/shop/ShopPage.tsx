@@ -2638,7 +2638,7 @@ function PhotoVideoShopPage() {
               <div>
                 <span>Fotografía y video</span>
                 <h2>Paquete all inclusive.</h2>
-                <p>Tu cobertura oficial incluye estos entregables; solo cambia el costo por tipo de participación.</p>
+                <p>Tu cobertura oficial incluye estos entregables.</p>
                 <div className="media-shop-deliverables">
                   {mediaDeliverables.map((deliverable) => {
                     const DeliverableIcon = deliverable.icon;
