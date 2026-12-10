@@ -250,7 +250,7 @@ const mediaProducts: MediaProduct[] = [
   {
     id: "group",
     name: "Grupos",
-    description: "Base para grupos de 4 personas; suma $300 MXN por cada participante extra.",
+    description: `El precio base cubre a los primeros ${mediaGroupBaseParticipantCount} participantes. Cada persona adicional cuesta $${mediaGroupExtraParticipantPrice} MXN.`,
     price: 2000,
     unit: "base 4 personas",
   },
