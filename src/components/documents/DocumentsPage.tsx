@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { convocatoria2027PdfHref } from "../../data/convocatoriaPrimavera2027";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
@@ -27,11 +28,19 @@ const documentFilters = ["Todos", "Convocatoria", "Formatos", "Reglamentos", "Ho
 
 const levitateDocuments: LevitateDocument[] = [
   {
+    title: "Convocatoria Primavera 2027",
+    href: convocatoria2027PdfHref,
+    fileName: "convocatoria-2027.pdf",
+    category: "Convocatoria",
+    context: "Próxima edición · Orizaba y CDMX",
+    icon: ClipboardList,
+  },
+  {
     title: "Convocatoria Nacional Otoño 2026",
     href: "/assets/convocatoria-nacional-otono-2026.pdf?v=20260917",
     fileName: "convocatoria-nacional-otono-2026.pdf",
     category: "Convocatoria",
-    context: "Próxima edición",
+    context: "Archivo · Otoño 2026",
     icon: ClipboardList,
   },
   {

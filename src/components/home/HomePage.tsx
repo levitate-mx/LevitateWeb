@@ -18,7 +18,7 @@ const venues = [
   {
     title: "Teatro Ignacio de la Llave",
     city: "Orizaba, Veracruz",
-    date: "27 y 28 de febrero 2027",
+    date: "6 y 7 de marzo de 2027",
     image: "/assets/sedes-orizaba-teatro-ignacio-de-la-llave.webp",
     href: "/sedes/orizaba",
   },

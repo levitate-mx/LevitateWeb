@@ -16,7 +16,7 @@ test("Orizaba is the open public venue while the Veracruz route remains an alias
   assert.match(app, /venueSlug === "orizaba" \|\| venueSlug === "veracruz"/);
   assert.match(sede, /heroTitle: "Orizaba"/);
   assert.match(sede, /eventName: "Teatro Ignacio de la Llave"/);
-  assert.match(sede, /date: "27 y 28 de\\nfebrero 2027"/);
+  assert.match(sede, /date: "6 y 7 de\\nmarzo de 2027"/);
   assert.match(sede, /metaValue: "Inscripciones abiertas"/);
   assert.match(sede, /acquisitionClosedLabel: "Finalizada"/);
   assert.match(sede, /acquisitionClosedMessage: "¡Gracias por ser parte de Levitate! Nos vemos en tu sede favorita de Primavera 2027\."/);
@@ -25,11 +25,12 @@ test("Orizaba is the open public venue while the Veracruz route remains an alias
   assert.match(sede, /SedesPage\(\{ venueKey = "veracruz" \}/);
   assert.match(sede, /hasRegistrationAction = venueKey === "edomex" \|\| venueKey === "veracruz" \|\| venueKey === "cdmx"/);
   assert.doesNotMatch(sede, /Descargar convocatoria/);
+  assert.match(home, /6 y 7 de marzo de 2027/);
   assert.match(home, /href="\/sedes\/orizaba"/);
   assert.match(header, /label: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
   assert.match(header, /title: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
   assert.match(header, /label: "Orizaba", href: "\/sedes\/orizaba"/);
-  assert.match(events, /slug: "orizaba"/);
+  assert.match(events, /slug: "orizaba",\s*date: "6 MAR"/);
   assert.doesNotMatch(events, /slug: "veracruz",\s*date: "Próximamente"/);
   for (const content of [home, events, sede]) {
     assert.match(content, /\/assets\/sedes-orizaba-teatro-ignacio-de-la-llave\.webp/);
@@ -47,10 +48,11 @@ test("Orizaba keeps the established Veracruz storage key without renaming the Me
   ]);
 
   for (const content of [inscription, shop, worker]) {
-    assert.match(content, /veracruz: "Orizaba - 27 y 28 de febrero 2027"/);
+    assert.match(content, /veracruz: "Orizaba - 6 y 7 de marzo de 2027"/);
   }
-  assert.match(admin, /\{ value: "veracruz", label: "Orizaba - 27 y 28 de febrero 2027" \}/);
-  assert.match(admin, /veracruz: "2027-02-27"/);
+  assert.match(admin, /\{ value: "veracruz", label: "Orizaba - 6 y 7 de marzo de 2027" \}/);
+  assert.match(admin, /veracruz: "2027-03-06"/);
+  assert.match(worker, /"orizaba-2027": \{ date: "2027-03-06", endsOn: "2027-03-07"/);
   assert.match(admin, /\{ value: "veracruz", label: "Veracruz" \}/);
   assert.match(participantAdmin, /\{ value: "veracruz", label: "Orizaba" \}/);
   assert.match(worker, /registrationVenues = new Set\(\["cdmx", "cdmx-2027", "puebla", "edomex", "veracruz"\]\)/);

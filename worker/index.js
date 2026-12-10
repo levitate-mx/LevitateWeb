@@ -41,7 +41,7 @@ const registrationEvents = Object.freeze({
   "cdmx-2026": { date: "2026-05-29", endsOn: "2026-05-31", venue: "cdmx", venueKey: "cdmx" },
   "puebla-2026": { date: "2026-06-07", endsOn: "2026-06-07", venue: "puebla", venueKey: "puebla" },
   "edomex-2026-otono": { date: "2026-11-13", endsOn: "2026-11-15", venue: "edomex", venueKey: "edomex" },
-  "orizaba-2027": { date: "2027-02-27", endsOn: "2027-02-28", venue: "veracruz", venueKey: "veracruz" },
+  "orizaba-2027": { date: "2027-03-06", endsOn: "2027-03-07", venue: "veracruz", venueKey: "veracruz" },
   "cdmx-2027": { date: "2027-04-16", endsOn: "2027-04-18", venue: "cdmx", venueKey: "cdmx-2027" },
 });
 const legacyRegistrationEventIdByVenue = Object.freeze({
@@ -3859,7 +3859,7 @@ function getRegistrationVenueLabel(venue) {
     "cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027",
     puebla: "Puebla - 7 junio 2026",
     edomex: "Otoño 2026 - Estado de México",
-    veracruz: "Orizaba - 27 y 28 de febrero 2027",
+    veracruz: "Orizaba - 6 y 7 de marzo de 2027",
   };
 
   return labels[venue] || venue;

@@ -1,10 +1,8 @@
 import { FileText } from "lucide-react";
-import { primavera2027Divisions, primavera2027MotionGenres } from "../../data/convocatoriaPrimavera2027";
+import { convocatoria2027PdfHref, primavera2027Divisions, primavera2027MotionGenres } from "../../data/convocatoriaPrimavera2027";
 import { assets } from "../../data/homeContent";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-
-const convocatoria2027PdfHref = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 
 const motionCategories = [
   {
@@ -57,7 +55,7 @@ export function MotionGenresPage() {
             <span className="rules-title__line">Levitate </span>
             <span className="rules-title__accent">Motion</span>
           </h1>
-          <a className="rules-hero__download" download="CONVOCATORIA LEVITATE PRIMAVERA 2027.pdf" href={convocatoria2027PdfHref}>
+          <a className="rules-hero__download" download href={convocatoria2027PdfHref}>
             <FileText aria-hidden="true" size={18} />
             <span>Convocatoria 2027</span>
           </a>

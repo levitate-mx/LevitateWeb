@@ -1272,7 +1272,7 @@ test('participant age and division follow each event edition without mutating th
   const { json: { participant } } = await f.request('/participants', {
     method: 'POST', cookie: academy.cookie, status: 201,
     body: {
-      fullName: 'Participante entre divisiones', curp: 'CCCC130301MDFDDD01', birthDate: '2013-03-01',
+      fullName: 'Participante entre divisiones', curp: 'CCCC130307MDFDDD01', birthDate: '2013-03-07',
       age: 99, division: 'legacy', eventId: 'orizaba-2027', shirtSize: 'm',
     },
   });

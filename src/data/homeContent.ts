@@ -81,7 +81,7 @@ export const experiences = [
 export const events = [
   {
     slug: "orizaba",
-    date: "27 FEB",
+    date: "6 MAR",
     name: "Levitate MX",
     venue: "Teatro Ignacio de la Llave",
     location: "Orizaba, Veracruz",

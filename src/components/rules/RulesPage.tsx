@@ -1,6 +1,6 @@
 import { ArrowRight, Clock3, FileText, RefreshCw, SlidersHorizontal, Target } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { primavera2027AerialGenres, primavera2027Divisions } from "../../data/convocatoriaPrimavera2027";
+import { convocatoria2027PdfHref, primavera2027AerialGenres, primavera2027Divisions } from "../../data/convocatoriaPrimavera2027";
 import { assets } from "../../data/homeContent";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
@@ -67,7 +67,6 @@ type RulesContent = {
   processCards: RulesProcessCard[];
 };
 
-const convocatoria2027PdfHref = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 const aerialObligatoriosPdfHref = "/assets/niveles-obligatorios-aerial-otono-2026.pdf";
 
 const motionRuleCards: RuleCard[] = [
@@ -530,7 +529,7 @@ export function RulesPage({ modality = "motion" }: RulesPageProps) {
           {modality === "aerial" ? (
             <a
               className="rules-hero__download"
-              download="CONVOCATORIA LEVITATE PRIMAVERA 2027.pdf"
+              download
               href={convocatoria2027PdfHref}
             >
               <FileText aria-hidden="true" size={18} />

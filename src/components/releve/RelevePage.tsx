@@ -1,8 +1,7 @@
+import { convocatoria2027PdfHref } from "../../data/convocatoriaPrimavera2027";
 import { ArrowRight, CheckCircle2, Clock3, FileText, Sparkles, Trophy, UsersRound } from "lucide-react";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-
-const convocatoria2027Href = "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf";
 
 const roleCards = [
   {
@@ -64,7 +63,7 @@ export function RelevePage() {
             <span aria-hidden="true">Levitate</span>
             <span aria-hidden="true">Relevé</span>
           </h1>
-          <a className="releve-hero__download" href={convocatoria2027Href} target="_blank" rel="noreferrer">
+          <a className="releve-hero__download" href={convocatoria2027PdfHref} target="_blank" rel="noreferrer">
             <FileText aria-hidden="true" size={18} />
             <span>Convocatoria 2027</span>
           </a>

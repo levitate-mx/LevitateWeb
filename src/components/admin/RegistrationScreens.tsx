@@ -855,7 +855,7 @@ const releveDefaultAerialLevel = "nudo";
 
 const venueOptions: FieldOption[] = [
   { value: "edomex", label: "Otoño 2026 - Estado de México" },
-  { value: "veracruz", label: "Orizaba - 27 y 28 de febrero 2027" },
+  { value: "veracruz", label: "Orizaba - 6 y 7 de marzo de 2027" },
   { value: "cdmx-2027", label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027" },
 ];
 
@@ -867,7 +867,7 @@ const venueLabelOptions: FieldOption[] = [
 
 const venueEventDates: Record<string, string> = {
   edomex: "2026-11-13",
-  veracruz: "2027-02-27",
+  veracruz: "2027-03-06",
   cdmx: "2026-05-29",
   "cdmx-2027": "2027-04-16",
 };

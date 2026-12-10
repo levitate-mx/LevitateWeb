@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
+  convocatoria2027PdfHref,
   primavera2027AerialBlocks,
   primavera2027AerialGenres,
   primavera2027MotionBlocks,
@@ -196,10 +197,10 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     heroImage: "/assets/sedes-orizaba-teatro-ignacio-de-la-llave.webp",
     location: "Teatro Ignacio de la Llave",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Teatro%20Ignacio%20de%20la%20Llave%20Orizaba%20Veracruz",
-    date: "27 y 28 de\nfebrero 2027",
+    date: "6 y 7 de\nmarzo de 2027",
     metaLabel: "Status",
     metaValue: "Inscripciones abiertas",
-    convocatoriaHref: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    convocatoriaHref: convocatoria2027PdfHref,
     edition: "primavera-2027",
     motionGenres: primavera2027MotionGenres.map((genre) => genre.title),
     aerialGenres: primavera2027AerialGenres.map((genre) => genre.title),
@@ -216,7 +217,7 @@ const sedesContent: Record<"edomex" | "veracruz" | "cdmx", SedeContent> = {
     date: "16, 17 y 18 de\nabril 2027",
     metaLabel: "Status",
     metaValue: "Inscripciones abiertas",
-    convocatoriaHref: "/assets/convocatoria-primavera-2027-orizaba-cdmx.pdf",
+    convocatoriaHref: convocatoria2027PdfHref,
     edition: "primavera-2027",
     registrationVenueKey: "cdmx-2027",
     motionGenres: primavera2027MotionGenres.map((genre) => genre.title),

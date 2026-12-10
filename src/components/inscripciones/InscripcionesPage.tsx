@@ -257,7 +257,7 @@ const venueLabels: Record<string, string> = {
   "cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027",
   edomex: "Otoño 2026 - Estado de México",
   puebla: "Puebla",
-  veracruz: "Orizaba - 27 y 28 de febrero 2027",
+  veracruz: "Orizaba - 6 y 7 de marzo de 2027",
 };
 
 const currencyFormatters = new Map<string, Intl.NumberFormat>();
