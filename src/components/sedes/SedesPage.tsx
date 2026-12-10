@@ -4,14 +4,10 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
-  Mail,
   MapPin,
   Music2,
-  Sparkles,
-  Target,
   Ticket,
   Trophy,
-  Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -86,18 +82,6 @@ const primavera2027CompetitionBlockLegend: CompetitionBlockLegendItem[] = [
 ];
 const primavera2027GuideItems = [
   {
-    eyebrow: "Motion",
-    title: "Géneros, categorías y tiempos",
-    icon: Sparkles,
-    href: "/modalidades/levitate-motion/generos",
-  },
-  {
-    eyebrow: "Aerial",
-    title: "Aparatos, niveles y obligatorios",
-    icon: Target,
-    href: "/modalidades/levitate-aerial/evaluacion",
-  },
-  {
     eyebrow: "Inscripción",
     title: "Costos oficiales 2027",
     icon: ClipboardList,
@@ -108,12 +92,6 @@ const primavera2027GuideItems = [
     title: "Medallero, ranking y MVP",
     icon: Trophy,
     href: "/premiacion",
-  },
-  {
-    eyebrow: "Relevé",
-    title: "Alumnos crean, maestros interpretan",
-    icon: Users,
-    href: "/releve",
   },
   {
     eyebrow: "Música",
@@ -578,19 +556,11 @@ export function SedesPage({ venueKey = "veracruz" }: SedesPageProps) {
               })}
             </div>
 
-            <aside className="sedes-ticket-contact" aria-label="Boletos y contacto de la convocatoria">
-              <div>
-                <Ticket aria-hidden="true" size={25} />
-                <span>Boletos</span>
-                <strong>3 boletos obligatorios por participante.</strong>
-                <p>Por bloque: $200 preventa / $300 normal · Day Pass: $450 · Full Pass: $600.</p>
-              </div>
-              <div>
-                <Mail aria-hidden="true" size={25} />
-                <span>Contacto</span>
-                <strong>¿Necesitas ayuda?</strong>
-                <p><a href="mailto:Info.levitatemx@gmail.com">Info.levitatemx@gmail.com</a></p>
-              </div>
+            <aside className="sedes-guide-tickets" aria-label="Boletos">
+              <Ticket aria-hidden="true" size={25} />
+              <span>Boletos</span>
+              <strong>3 boletos obligatorios por participante.</strong>
+              <p>Por bloque: $200 preventa / $300 normal · Day Pass: $450 · Full Pass: $600.</p>
             </aside>
           </section>
         ) : null}
