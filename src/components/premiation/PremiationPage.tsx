@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { assets } from "../../data/homeContent";
-import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
+import { BackgroundVideo } from "../ui/BackgroundVideo";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
@@ -586,27 +586,15 @@ export function PremiationLegacyPage() {
 export function PremiationPage() {
   const [activeSpecialAwardId, setActiveSpecialAwardId] = useState("vestuario");
   const activeSpecialAward = specialAwards.find((award) => award.id === activeSpecialAwardId) ?? specialAwards[0];
-  const { containerRef: heroVideoRef, shouldRenderVideo: shouldRenderHeroVideo } =
-    useDeferredDecorativeVideo<HTMLElement>("0px");
-
   return (
     <main className="premiation-page premiation-page--modern levitate-home-redesign">
-      <section className={`premiation-hero${shouldRenderHeroVideo ? "" : " is-video-loading"}`} id="inicio" ref={heroVideoRef}>
-        <div className="levitate-video-fallback" aria-hidden="true" />
-        {shouldRenderHeroVideo ? (
-          <video
-            autoPlay
-            className="premiation-hero__image"
-            loop
-            muted
-            playsInline
-            poster={assets.competition}
-            preload="none"
-            aria-hidden="true"
-          >
-            <source src="/assets/visuals/workshops-experience-bg.mp4" type="video/mp4" />
-          </video>
-        ) : null}
+      <section className="premiation-hero" id="inicio">
+        <BackgroundVideo
+          className="premiation-hero__image"
+          src="/assets/visuals/workshops-experience-bg.mp4"
+          mobileSrc="/assets/visuals/workshops-experience-bg-mobile.mp4"
+          poster="/assets/visuals/workshops-experience-bg-poster.webp"
+        />
         <div className="premiation-hero__shade" aria-hidden="true" />
         <LevitateHeader activeLabel="Premiación" useRootLinks variant="pill" />
         <div className="premiation-hero__content">

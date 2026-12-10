@@ -1,68 +1,50 @@
 import { useEffect, useRef, useState } from "react";
 
-type BrowserConnection = {
+type BrowserConnection = EventTarget & {
   effectiveType?: string;
   saveData?: boolean;
 };
 
-function getConnection() {
-  return (
-    (navigator as Navigator & { connection?: BrowserConnection }).connection ??
-    (navigator as Navigator & { mozConnection?: BrowserConnection }).mozConnection ??
-    (navigator as Navigator & { webkitConnection?: BrowserConnection }).webkitConnection
-  );
-}
-
-function canUseDecorativeVideo() {
-  const connection = getConnection();
-
-  if (connection?.saveData || connection?.effectiveType?.includes("2g")) {
-    return false;
-  }
-
-  return window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-}
-
-export function useDeferredDecorativeVideo<T extends HTMLElement>(rootMargin = "600px") {
-  const containerRef = useRef<T | null>(null);
-  const [shouldRenderVideo, setShouldRenderVideo] = useState(false);
+export function useDeferredDecorativeVideo(src: string, mobileSrc: string, deferred: boolean) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [videoSrc, setVideoSrc] = useState<string>();
+  const [allowAutoplay, setAllowAutoplay] = useState(false);
 
   useEffect(() => {
-    if (!canUseDecorativeVideo()) {
-      return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: BrowserConnection }).connection;
+    const container = containerRef.current;
+    let nearViewport = !deferred || !container || !("IntersectionObserver" in window);
+
+    function updateSource() {
+      if (!nearViewport) return;
+      const speed = connection?.effectiveType;
+      const saveBandwidth = connection?.saveData || speed === "2g" || speed === "slow-2g";
+      const compact = saveBandwidth || speed === "3g" || window.matchMedia("(max-width: 760px)").matches;
+      setVideoSrc(compact ? mobileSrc : src);
+      setAllowAutoplay(!motion.matches && !saveBandwidth);
     }
 
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const element = containerRef.current;
-
-    const renderVideo = () => setShouldRenderVideo(true);
-    const removeVideo = () => setShouldRenderVideo(false);
-
-    if (!element || !("IntersectionObserver" in window)) {
-      renderVideo();
-      mediaQuery.addEventListener("change", removeVideo);
-
-      return () => mediaQuery.removeEventListener("change", removeVideo);
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
+    let observer: IntersectionObserver | undefined;
+    if (!nearViewport && container) {
+      observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          renderVideo();
-          observer.disconnect();
+          nearViewport = true;
+          updateSource();
+          observer?.disconnect();
         }
-      },
-      { rootMargin, threshold: 0.01 },
-    );
-
-    observer.observe(element);
-    mediaQuery.addEventListener("change", removeVideo);
-
+      }, { rootMargin: "700px" });
+      observer.observe(container);
+    }
+    updateSource();
+    motion.addEventListener("change", updateSource);
+    connection?.addEventListener("change", updateSource);
     return () => {
-      observer.disconnect();
-      mediaQuery.removeEventListener("change", removeVideo);
+      observer?.disconnect();
+      motion.removeEventListener("change", updateSource);
+      connection?.removeEventListener("change", updateSource);
     };
-  }, [rootMargin]);
+  }, [deferred, mobileSrc, src]);
 
-  return { containerRef, shouldRenderVideo };
+  return { containerRef, videoSrc, allowAutoplay };
 }

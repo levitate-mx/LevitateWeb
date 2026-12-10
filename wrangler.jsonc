@@ -12,6 +12,12 @@
   "assets": {
     "binding": "ASSETS",
     "run_worker_first": [
+      "/assets/levitate-home-hero.mp4",
+      "/assets/levitate-home-hero-mobile.mp4",
+      "/assets/videos/talleres-mix.mp4",
+      "/assets/videos/talleres-mix-mobile.mp4",
+      "/assets/visuals/workshops-experience-bg.mp4",
+      "/assets/visuals/workshops-experience-bg-mobile.mp4",
       "/",
       "/modalidades/levitate-motion/generos",
       "/modalidades/levitate-motion/generos/",

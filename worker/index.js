@@ -1,5 +1,6 @@
 import { handleJudgingReport, requireJudgingReportReader, enforceJudgingReportRequest } from './judging-report-viewer.js';
 import { servePublicSitePage } from './public-site-pages.js';
+import { publicVideoPaths, servePublicVideo } from "./public-video.js";
 import registrationPolicyDefaults from "../shared/registration-policy.json" with { type: "json" };
 import { resolveRegistrationPolicy } from "../shared/registration-policy.js";
 import { getAdminOrderPage, getAdminOrderExport } from "./admin-orders.js";
@@ -417,6 +418,8 @@ const registrationShopProducts = new Map([
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+
+    if (publicVideoPaths.has(url.pathname)) return servePublicVideo(request, env.ASSETS);
 
     if (url.pathname === '/api/releve-voting' || url.pathname.startsWith('/api/releve-voting/') || url.pathname === '/api/registration/admin/releve-voting') {
       return handleReleveVoting(request, env, { requireAdmin: async request => {

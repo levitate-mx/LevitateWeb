@@ -4,8 +4,7 @@ import {
   ShieldCheck,
   Shirt,
 } from "lucide-react";
-import { assets } from "../../data/homeContent";
-import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
+import { BackgroundVideo } from "../ui/BackgroundVideo";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
 
@@ -42,10 +41,7 @@ const basics = [
 
 export function WorkshopsPage() {
   const [isExperienceOverlayVisible, setIsExperienceOverlayVisible] = useState(true);
-  const [isExperienceVideoReady, setIsExperienceVideoReady] = useState(false);
   const experienceOverlayTimer = useRef<number | null>(null);
-  const { containerRef: experienceVideoRef, shouldRenderVideo: shouldRenderExperienceVideo } =
-    useDeferredDecorativeVideo<HTMLElement>("700px");
 
   const scheduleExperienceOverlayHide = useCallback(() => {
     if (experienceOverlayTimer.current !== null) {
@@ -168,32 +164,17 @@ export function WorkshopsPage() {
       </section>
 
       <section
-        className={[
-          "workshops-experience",
-          isExperienceOverlayVisible ? "" : "is-overlay-hidden",
-          shouldRenderExperienceVideo && isExperienceVideoReady ? "" : "is-video-loading",
-        ].filter(Boolean).join(" ")}
+        className={`workshops-experience${isExperienceOverlayVisible ? "" : " is-overlay-hidden"}`}
         onFocus={revealExperienceOverlay}
         onPointerMove={revealExperienceOverlay}
-        ref={experienceVideoRef}
       >
-        <div className="levitate-video-fallback" aria-hidden="true" />
-        {shouldRenderExperienceVideo ? (
-          <video
-            className="workshops-experience__background"
-            aria-hidden="true"
-            autoPlay
-            loop
-            muted
-            playsInline
-            poster={assets.community}
-            preload="none"
-            onCanPlay={() => setIsExperienceVideoReady(true)}
-            onLoadedData={() => setIsExperienceVideoReady(true)}
-          >
-            <source src="/assets/videos/talleres-mix.mp4" type="video/mp4" />
-          </video>
-        ) : null}
+        <BackgroundVideo
+          className="workshops-experience__background"
+          src="/assets/videos/talleres-mix.mp4"
+          mobileSrc="/assets/videos/talleres-mix-mobile.mp4"
+          poster="/assets/videos/talleres-mix-poster.webp"
+          deferred
+        />
         <div className="workshops-experience__overlay">
           <div className="workshops-experience__copy">
             <p className="workshops-kicker">Lo que se vive en workshops</p>

@@ -27,12 +27,14 @@ import { SedesPage } from "./components/sedes/SedesPage";
 import { ShopPage } from "./components/shop/ShopPage";
 import { WorkshopsPage } from "./components/workshops/WorkshopsPage";
 import { ParticipantPage } from "./components/participant/ParticipantPage";
-import { ParticipantAdminPage } from "./components/participant-admin/ParticipantAdminPage";
 import { JudgeWorkspaceEntry } from "./components/judging/JudgeWorkspaceEntry";
 import { JudgingReportEntry, JudgingReleveEntry } from "./components/judging/JudgingReportEntry";
 import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 
+const ParticipantAdminPage = lazy(() =>
+  import("./components/participant-admin/ParticipantAdminPage").then(module => ({ default: module.ParticipantAdminPage })),
+);
 const JudgingReportViewer = lazy(() => import("./components/judging/JudgingReportViewer").then(module => ({ default: module.JudgingReportViewer })));
 const JudgingAdminWorkspace = lazy(() => import("./components/judging/JudgingAdminWorkspace").then(module => ({ default: module.JudgingAdminWorkspace })));
 const ReleveVotingPage = lazy(() => import("./components/releve/ReleveVotingPage").then(module => ({ default: module.ReleveVotingPage })));
@@ -88,7 +90,11 @@ export default function App() {
   }
 
   if (participantAdminMatch) {
-    return guardAdminRoute(<ParticipantAdminPage />);
+    return guardAdminRoute(
+      <Suspense fallback={<main aria-busy="true" style={{ padding: 32 }}>Cargando Mi Levitate...</main>}>
+        <ParticipantAdminPage />
+      </Suspense>,
+    );
   }
 
   if (adminMediaMatch) {

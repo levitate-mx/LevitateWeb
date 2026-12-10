@@ -18593,7 +18593,7 @@ button {
   z-index: -2;
   inset: 0;
   overflow: hidden;
-  background: #050505 url("/assets/levitate-home-hero-poster.jpg") 50% center / cover no-repeat;
+  background: #050505;
 }
 
 .levitate-home-hero__backdrop::after {
@@ -18611,35 +18611,45 @@ button {
   pointer-events: none;
 }
 
-.levitate-home-hero__poster,
-.levitate-home-hero__backdrop video {
+.background-video > img,
+.background-video > video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% center;
-  filter: saturate(1.24) contrast(1.08) brightness(1);
-}
-
-.levitate-home-hero__poster {
-  z-index: 0;
-}
-
-.levitate-home-hero__backdrop video {
-  z-index: 1;
-  opacity: 0;
+  object-position: inherit;
   pointer-events: none;
-  transition: opacity 420ms ease;
 }
 
-.levitate-home-hero__backdrop video.is-playing {
-  opacity: 1;
+.background-video__poster {
+  transition: opacity 240ms ease;
 }
 
-.levitate-home-hero__backdrop video::-webkit-media-controls,
-.levitate-home-hero__backdrop video::-webkit-media-controls-start-playback-button {
-  display: none !important;
+.background-video__poster.is-playing {
+  opacity: 0;
+}
+
+.background-video__play {
+  position: absolute;
+  z-index: 3;
+  top: 6rem;
+  right: clamp(18px, 4vw, 64px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #fff8;
+  border-radius: 999px;
+  background: #181818;
+  color: white;
+  cursor: pointer;
+}
+
+.levitate-home-hero__backdrop > img,
+.levitate-home-hero__backdrop > video {
+  filter: saturate(1.24) contrast(1.08) brightness(1);
 }
 
 .levitate-home-hero__inner {
@@ -19279,8 +19289,8 @@ button {
 }
 
 @media (max-width: 760px) {
-  .levitate-home-hero__poster,
-  .levitate-home-hero__backdrop video {
+  .levitate-home-hero__backdrop > img,
+  .levitate-home-hero__backdrop > video {
     object-position: 56% center;
     filter: saturate(1.2) contrast(1.06) brightness(1.08);
   }

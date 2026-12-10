@@ -9,8 +9,8 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useDeferredDecorativeVideo } from "../../hooks/useDeferredDecorativeVideo";
+import { useEffect } from "react";
+import { BackgroundVideo } from "../ui/BackgroundVideo";
 import { LevitateFooter } from "./LevitateFooter";
 import { LevitateHeader } from "./LevitateHeader";
 
@@ -72,16 +72,6 @@ const sponsorMessage = "¡Hola! Me gustaría ser sponsor de la siguiente edició
 const sponsorWhatsAppUrl = `https://wa.me/5217774920775?text=${encodeURIComponent(sponsorMessage)}`;
 
 export function HomePage() {
-  const { containerRef: heroVideoRef, shouldRenderVideo: shouldRenderHeroVideo } =
-    useDeferredDecorativeVideo<HTMLDivElement>("0px");
-  const [isHeroVideoPlaying, setIsHeroVideoPlaying] = useState(false);
-
-  useEffect(() => {
-    if (!shouldRenderHeroVideo) {
-      setIsHeroVideoPlaying(false);
-    }
-  }, [shouldRenderHeroVideo]);
-
   useEffect(() => {
     const items = document.querySelectorAll<HTMLElement>("[data-levitate-reveal]");
     const observer = new IntersectionObserver(
@@ -160,34 +150,12 @@ export function HomePage() {
   return (
     <main className="levitate-page levitate-home-redesign">
       <section id="inicio" className="levitate-home-hero">
-        <div className="levitate-home-hero__backdrop" aria-hidden="true" ref={heroVideoRef}>
-          <img
-            className="levitate-home-hero__poster"
-            src="/assets/levitate-home-hero-poster.jpg"
-            alt=""
-            fetchPriority="high"
-          />
-          {shouldRenderHeroVideo ? (
-            <video
-              autoPlay
-              className={isHeroVideoPlaying ? "is-playing" : undefined}
-              controls={false}
-              disablePictureInPicture
-              loop
-              muted
-              onError={() => setIsHeroVideoPlaying(false)}
-              onLoadStart={() => setIsHeroVideoPlaying(false)}
-              onPause={() => setIsHeroVideoPlaying(false)}
-              onPlaying={() => setIsHeroVideoPlaying(true)}
-              playsInline
-              poster="/assets/levitate-home-hero-poster.jpg"
-              preload="metadata"
-              tabIndex={-1}
-            >
-              <source src="/assets/levitate-home-hero.mp4" type="video/mp4" />
-            </video>
-          ) : null}
-        </div>
+        <BackgroundVideo
+          className="levitate-home-hero__backdrop"
+          src="/assets/levitate-home-hero.mp4"
+          mobileSrc="/assets/levitate-home-hero-mobile.mp4"
+          poster="/assets/levitate-home-hero-poster.jpg"
+        />
         <LevitateHeader activeLabel="Inicio" variant="pill" />
 
         <div className="levitate-home-hero__inner">
