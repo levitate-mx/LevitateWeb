@@ -3,8 +3,9 @@ import { servePublicSitePage } from './public-site-pages.js';
 import registrationPolicyDefaults from "../shared/registration-policy.json" with { type: "json" };
 import { resolveRegistrationPolicy } from "../shared/registration-policy.js";
 import { getAdminOrderPage, getAdminOrderExport } from "./admin-orders.js";
+import { getTicketEvent } from "../shared/ticket-sale-events.js";
 import { ticketEvent, getTicketAttendance, recordTicketAdmission } from "./ticket-attendance.js";
-import { accessSessions, resolveAccessSession, getAccessCoverage, isSplitAccessSession, isAmbiguousAccessSession } from "./ticket-access.js";
+import { getScannerTicketEvent, getAccessSessionsForEvent, resolveAccessSession, getAccessCoverage, isSplitAccessSession, isAmbiguousAccessSession } from "./ticket-access.js";
 import { getTicketSalesSummary } from "./ticket-sales.js";
 import { getJudgingEvents, getJudgingScores, getJudgingRoutineDirectory, getJudgingBlockDirectory, getJudgingSheets } from "./judging-reader.js";
 import { handleJudgeWorkspace, handleAdminJudgeEditor } from "./judge-workspace.js";
@@ -247,9 +248,6 @@ const registrationShopDiscountCode = "COLIBRI26";
 const registrationShopDiscountRate = 0.1;
 const registrationMediaGroupBaseParticipantCount = 4;
 const registrationMediaGroupExtraParticipantPrice = 300;
-const registrationTicketBlocks = ticketEvent.blocks;
-const ticketSalesEndsAt = Date.parse(ticketEvent.salesEndsAt);
-const ticketSalesEndsAtUnixSeconds = Math.floor(ticketSalesEndsAt / 1000);
 const registrationSinglePassPricing = getSinglePassPricing(ticketEvent.eventId);
 const registrationShopProducts = new Map([
   [
@@ -1796,8 +1794,13 @@ async function handleRegistrationShopOrder(request, env) {
     const db = getDb(env);
     const body = await readJsonBody(request);
 
-    if (hasRegistrationTicketItems(body.items) && registrationTicketSalesAreClosed(env)) {
-      throwTicketSalesClosed();
+    let ticketCatalog;
+    if (hasRegistrationTicketItems(body.items)) {
+      const eventId = optionalString(body.eventId);
+      if (!eventId) throwHttpError("shop_ticket_event_required", "Elige el evento para tus boletos.", 400);
+      ticketCatalog = getTicketEvent(eventId);
+      if (!ticketCatalog) throwHttpError("shop_ticket_event_invalid", "El evento seleccionado no está disponible.", 400);
+      if (registrationTicketSalesAreClosed(env, ticketCatalog)) throwTicketSalesClosed();
     }
 
     const curp = normalizeCurp(requireString(body.curp, "curp"));
@@ -1808,7 +1811,17 @@ async function handleRegistrationShopOrder(request, env) {
       throwHttpError("invalid_curp", "La CURP debe tener 18 caracteres", 400);
     }
 
+    // A public ticket purchase only requires buyer details. Mixed orders that
+    // read a participant's choreography must also authenticate that participant.
+    if (ticketCatalog && ticketCatalog.eventId !== ticketEvent.eventId
+      && body.items.some((item) => registrationShopProducts.get(optionalString(item?.productId ?? item?.id))?.itemType === "media")) {
+      await requireRegistrationInscriptionLookupAccess({ db, request, curp });
+    }
+
     const order = await createRegistrationShopOrder(db, {
+      ticketCatalog,
+      previousOrderId: optionalString(body.orderId),
+      previousAccessToken: optionalString(body.accessToken),
       buyerContact,
       buyerPhoneContact,
       curp,
@@ -1833,8 +1846,8 @@ function throwTicketSalesClosed() {
   throwHttpError("ticket_sales_closed", "La venta de boletos digitales ha concluido.", 403);
 }
 
-function registrationTicketSalesAreClosed(env) {
-  return env.TICKET_SALES_PAUSED === "true" || Date.now() >= ticketSalesEndsAt;
+function registrationTicketSalesAreClosed(env, catalog) {
+  return !catalog || env.TICKET_SALES_PAUSED === "true" || Date.now() >= Date.parse(catalog.salesEndsAt);
 }
 
 async function handleRegistrationShopOrderLookup(request, env) {
@@ -1849,7 +1862,7 @@ async function handleRegistrationShopOrderLookup(request, env) {
     let order = await getRegistrationShopOrderRecordByIdAndAccessToken(db, orderId, accessToken, { refreshPrices: false });
     const hasTicketLineItems = parseRegistrationOrderLineItems(order.line_items_json)
       .some(isRegistrationShopTicketPaymentLineItem);
-    if (!hasTicketLineItems || !registrationTicketSalesAreClosed(env)) {
+    if (!hasTicketLineItems || !registrationTicketSalesAreClosed(env, getTicketEvent(order.event_id || ticketEvent.eventId))) {
       order = await refreshSinglePassPrices(db, { order });
     }
     return sendJson({ order: await serializePublicRegistrationShopOrderWithProof(db, order) });
@@ -1870,7 +1883,7 @@ async function handleRegistrationShopOrderProof(request, env) {
     let order = await getRegistrationShopOrderRecordByIdAndAccessToken(db, orderId, accessToken, { refreshPrices: false });
     const hasTicketLineItems = parseRegistrationOrderLineItems(order.line_items_json)
       .some(isRegistrationShopTicketPaymentLineItem);
-    if (hasTicketLineItems && registrationTicketSalesAreClosed(env)) {
+    if (hasTicketLineItems && registrationTicketSalesAreClosed(env, getTicketEvent(order.event_id || ticketEvent.eventId))) {
       throwTicketSalesClosed();
     }
     order = await refreshSinglePassPrices(db, { order });
@@ -2811,7 +2824,7 @@ async function handleRegistrationAdminTicketScan(request, env) {
       actorId: admin.session.user.id,
       usedBy: "Administración",
     });
-    return sendJson(await attachRegistrationTicketAttendance(db, result));
+    return sendJson(await attachRegistrationTicketAttendance(db, result, body.eventId));
   } catch (error) {
     return sendRegistrationError(error);
   }
@@ -2823,16 +2836,16 @@ async function handleRegistrationAttendance(request, env, audience) {
     const db = getDb(env);
     if (audience === "scanner") await requireRegistrationScannerDevice(request, db, { touchLastSeen: false });
     else await requireRegistrationAdmin(request, env, db, { touchLastSeen: false });
-    const eventId = optionalString(new URL(request.url).searchParams.get("eventId")) || ticketEvent.eventId;
+    const eventId = optionalString(new URL(request.url).searchParams.get("eventId")) || getScannerTicketEvent().eventId;
     return sendJson({ attendance: await getTicketAttendance(db, eventId) });
   } catch (error) {
     return sendRegistrationError(error);
   }
 }
 
-async function attachRegistrationTicketAttendance(db, result) {
+async function attachRegistrationTicketAttendance(db, result, eventId) {
   try {
-    return { ...result, attendance: await getTicketAttendance(db) };
+    return { ...result, attendance: await getTicketAttendance(db, getTicketEvent(eventId)?.eventId ?? getScannerTicketEvent().eventId) };
   } catch {
     // A committed admission remains accepted even if refreshing the optional
     // summary fails; the scanner can refresh it separately without retrying QR.
@@ -2846,7 +2859,7 @@ async function handleRegistrationTicketSalesSummary(request, env, audience) {
     const db = getDb(env);
     if (audience === "scanner") await requireRegistrationScannerDevice(request, db, { touchLastSeen: false });
     else await requireRegistrationAdmin(request, env, db, { touchLastSeen: false });
-    const eventId = optionalString(new URL(request.url).searchParams.get("eventId")) || ticketEvent.eventId;
+    const eventId = optionalString(new URL(request.url).searchParams.get("eventId")) || getScannerTicketEvent().eventId;
     return sendJson({ sales: await getTicketSalesSummary(db, eventId) });
   } catch (error) {
     return sendRegistrationError(error);
@@ -2962,7 +2975,7 @@ async function handleRegistrationScannerActivate(request, env) {
           name: deviceName,
         },
         deviceToken,
-        blocks: accessSessions,
+        blocks: getAccessSessionsForEvent(getScannerTicketEvent()),
       },
       201,
     );
@@ -2976,7 +2989,7 @@ async function handleRegistrationScannerMe(request, env) {
     assertMethod(request, ["GET"]);
 
     const device = await requireRegistrationScannerDevice(request, getDb(env));
-    return sendJson({ device: serializeRegistrationScannerDevice(device), blocks: accessSessions });
+    return sendJson({ device: serializeRegistrationScannerDevice(device), blocks: getAccessSessionsForEvent(getScannerTicketEvent()) });
   } catch (error) {
     return sendRegistrationError(error);
   }
@@ -3008,7 +3021,7 @@ async function handleRegistrationScannerTicketScan(request, env) {
       // Device telemetry must not turn an already committed admission into 500.
     }
 
-    return sendJson(await attachRegistrationTicketAttendance(db, result));
+    return sendJson(await attachRegistrationTicketAttendance(db, result, body.eventId));
   } catch (error) {
     return sendRegistrationError(error);
   }
@@ -3024,14 +3037,20 @@ async function scanRegistrationEventTicket(db, { blockId, eventId, ticketCode, u
       ticket: serializeRegistrationEventTicket(ticket) };
   }
 
+  const catalog = eventId ? getTicketEvent(eventId) : getScannerTicketEvent();
+  if (!catalog || ticket.event_id !== catalog.eventId) {
+    return { admitted: false, reason: "wrong_event", valid: true,
+      message: "Este boleto no corresponde al evento actual del escáner. Consulta con administración.", ticket: serializeRegistrationEventTicket(ticket) };
+  }
+
   const orderTable = ticket.source_order_type === "shop" ? "registration_shop_orders" : "registration_inscription_orders";
   const order = await db.prepare(`SELECT * FROM ${orderTable} WHERE id = ? LIMIT 1`).bind(ticket.source_order_id).first();
   // Resolve every entitlement from the immutable order positions, not from a
   // printed label or an access-session ID supplied by the scanner.
   const ticketSpec = order ? getRegistrationEventTicketSpecs(order)[Number(ticket.ticket_number) - 1] : null;
   const selectedId = optionalString(blockId);
-  const accessSession = resolveAccessSession(selectedId);
-  if (isAmbiguousAccessSession(selectedId)) {
+  const accessSession = resolveAccessSession(selectedId, catalog);
+  if (catalog.eventId === ticketEvent.eventId && isAmbiguousAccessSession(selectedId)) {
     return { admitted: false, reason: "ambiguous_block", valid: true,
       message: "El Bloque 4 ahora está dividido en Bloque 4A y Bloque 4B. Recarga el escáner y selecciona la parte correspondiente. No se registró ningún acceso en este intento.",
       ticket: serializeRegistrationEventTicket(ticket) };
@@ -3072,7 +3091,7 @@ async function scanRegistrationEventTicket(db, { blockId, eventId, ticketCode, u
     return { admitted: false, reason: "ticket_details_missing", valid: false,
       message: "No se pudo identificar el tipo de boleto. Consulta con administración.", ticket: serializeRegistrationEventTicket(ticket) };
   }
-  if (ticket.event_id !== ticketEvent.eventId || ticketSpec.eventId !== ticket.event_id || (eventId && eventId !== ticketEvent.eventId)) {
+  if (ticketSpec.eventId !== ticket.event_id) {
     return { admitted: false, reason: "wrong_event", valid: true,
       message: "Este boleto no corresponde al evento actual del escáner. Consulta con administración.", ticket: serializeRegistrationEventTicket(ticket) };
   }
@@ -3093,15 +3112,15 @@ async function scanRegistrationEventTicket(db, { blockId, eventId, ticketCode, u
     return { admitted: false, reason: "ticket_block_unknown", valid: false,
       message: "Este boleto no tiene un bloque válido registrado. Consulta con administración.", ticket: serializeRegistrationEventTicket(ticket) };
   }
-  const coverage = getRegistrationTicketCoverage(ticketSpec);
-  if (!getAccessCoverage(coverage).includes(accessSession.id)) {
+  const coverage = getRegistrationTicketCoverage(ticketSpec, catalog);
+  if (!getAccessCoverage(coverage, catalog.eventId).includes(accessSession.id)) {
     return { admitted: false, reason: "wrong_block", valid: true,
       message: `Este boleto corresponde a ${ticketSpec.block?.label || ticketSpec.day?.label || "otro acceso"}. El escáner está en ${accessSession.label}. El boleto sigue disponible.`,
       ticket: serializeRegistrationEventTicket(ticket) };
   }
 
   const admission = await recordTicketAdmission(db, {
-    ticket, order, orderTable, passType: ticketSpec.passType,
+    catalog, ticket, order, orderTable, passType: ticketSpec.passType,
     dayId: ticketSpec.passType === "full" ? null : accessSession.dayId,
     accessSession, coverage, usedBy, device, actorId,
   });
@@ -3129,7 +3148,7 @@ async function scanRegistrationEventTicket(db, { blockId, eventId, ticketCode, u
   } else if (ticketSpec.passType === "day" || ticketSpec.passType === "full") {
     const label = ticketSpec.passType === "day" ? "Day pass" : "Full pass";
     message = `${label} válido. Entrega un solo brazalete ${ticketSpec.passType === "day" ? "del día indicado en el boleto" : "Full pass"}.`
-      + (coverage.includes("bloque-4") ? " El mismo QR puede validarse una vez en Bloque 4A y una vez en Bloque 4B; no entregues otro brazalete."
+      + (catalog.eventId === ticketEvent.eventId && coverage.includes("bloque-4") ? " El mismo QR puede validarse una vez en Bloque 4A y una vez en Bloque 4B; no entregues otro brazalete."
         : " QR canjeado; no puede volver a utilizarse.");
   } else {
     message = `Boleto válido para ${accessSession.label}. Acceso registrado.`
@@ -4810,11 +4829,18 @@ async function createOrUpdateRegistrationInscriptionOrder(
   };
 }
 
-async function createRegistrationShopOrder(db, { buyerContact, buyerPhoneContact, curp, discountCode, items }) {
-  const normalizedCart = normalizeRegistrationShopCart(items, discountCode);
+async function createRegistrationShopOrder(db, {
+  buyerContact, buyerPhoneContact, curp, discountCode, items, ticketCatalog, previousOrderId, previousAccessToken,
+}) {
+  const normalizedCart = normalizeRegistrationShopCart(items, discountCode, ticketCatalog);
+  const ticketSalesEndsAt = ticketCatalog ? Date.parse(ticketCatalog.salesEndsAt) : 0;
+  const ticketSalesEndsAtUnixSeconds = Math.floor(ticketSalesEndsAt / 1000);
+  const isCurrentTicketPurchase = Boolean(ticketCatalog && ticketCatalog.eventId !== ticketEvent.eventId);
   const hasMediaLineItems = normalizedCart.lineItems.some((lineItem) => lineItem.itemType === "media");
   const hasTicketLineItems = normalizedCart.lineItems.some((lineItem) => lineItem.itemType === "ticket");
-  const participant = await getRegistrationShopParticipantByCurp(db, curp, { required: hasMediaLineItems });
+  const participant = isCurrentTicketPurchase && !hasMediaLineItems
+    ? null
+    : await getRegistrationShopParticipantByCurp(db, curp, { required: hasMediaLineItems });
   const participantSnapshot = getRegistrationShopParticipantSnapshot(participant, buyerContact);
 
   normalizedCart.lineItems = await validateRegistrationShopMediaLineItems(db, curp, normalizedCart.lineItems);
@@ -4831,7 +4857,20 @@ async function createRegistrationShopOrder(db, { buyerContact, buyerPhoneContact
     participantSnapshot.venueKey,
   );
   Object.assign(normalizedCart, getRegistrationShopCartTotals(normalizedCart.lineItems, discountCode));
-  const reusableCandidate = await getReusableRegistrationShopOrderWithoutProof(db, curp, shopEvent.id);
+  let reusableCandidate = null;
+  if (isCurrentTicketPurchase) {
+    if (previousOrderId || previousAccessToken) {
+      if (!previousOrderId || !previousAccessToken) {
+        throwHttpError("registration_shop_order_not_found", "No pudimos abrir esa orden de tienda", 404);
+      }
+      reusableCandidate = await getRegistrationShopOrderRecordByIdAndAccessToken(db, previousOrderId, previousAccessToken, { refreshPrices: false });
+      if (reusableCandidate.event_id !== shopEvent.id || reusableCandidate.curp !== curp) {
+        throwHttpError("shop_order_mismatch", "La orden no corresponde a este evento y comprador.", 400);
+      }
+    }
+  } else {
+    reusableCandidate = await getReusableRegistrationShopOrderWithoutProof(db, curp, shopEvent.id);
+  }
   const reusableOrder = reusableCandidate && !(
     hasMediaLineItems
     && parseRegistrationOrderLineItems(reusableCandidate.line_items_json).some(isRegistrationShopTicketPaymentLineItem)
@@ -4865,7 +4904,7 @@ async function createRegistrationShopOrder(db, { buyerContact, buyerPhoneContact
             access_token = ?,
             updated_at = datetime('now')
           WHERE id = ? AND status = ? AND status IN ('pending_payment', 'rejected')
-            AND amount = ? AND line_items_json = ?
+            AND amount = ? AND line_items_json = ? AND access_token IS ?
             AND (? = 0 OR unixepoch('now') < ?)
             AND NOT EXISTS (SELECT 1 FROM registration_shop_payment_proofs WHERE order_id = registration_shop_orders.id)
             AND NOT EXISTS (SELECT 1 FROM registration_event_tickets
@@ -4892,6 +4931,7 @@ async function createRegistrationShopOrder(db, { buyerContact, buyerPhoneContact
         reusableOrder.status,
         reusableOrder.amount,
         reusableOrder.line_items_json,
+        reusableOrder.access_token ?? null,
         hasTicketLineItems ? 1 : 0,
         ticketSalesEndsAtUnixSeconds,
       )
@@ -5115,7 +5155,7 @@ async function syncRegistrationShopOrdersForParticipantCurp(db, curp, { includeL
   }
 }
 
-function normalizeRegistrationShopCart(rawItems, discountCode) {
+function normalizeRegistrationShopCart(rawItems, discountCode, ticketCatalog) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throwHttpError("shop_cart_empty", "Agrega al menos un producto para generar la orden.", 400);
   }
@@ -5136,15 +5176,20 @@ function normalizeRegistrationShopCart(rawItems, discountCode) {
       throwHttpError("shop_quantity_invalid", "La cantidad de un producto no es válida.", 400);
     }
 
-    const optionId = optionalString(rawItem?.optionId);
-    let optionLabel = optionalString(rawItem?.optionLabel);
+    const passType = getRegistrationTicketPassType(product.id);
+    const requestedEvent = optionalString(rawItem?.eventId);
+    if (passType && requestedEvent && requestedEvent !== ticketCatalog.eventId) {
+      throwHttpError("shop_multiple_events", "Realiza una compra separada para cada edición de Levitate.", 400);
+    }
+    const optionId = passType === "full" ? "" : optionalString(rawItem?.optionId);
+    let optionLabel = passType ? "" : optionalString(rawItem?.optionLabel);
 
-    if (getRegistrationTicketPassType(product.id) === "block") {
+    if (passType === "block") {
       if (!optionId) {
         throwHttpError("shop_ticket_block_required", "Selecciona el bloque de tu boleto.", 400);
       }
 
-      const block = registrationTicketBlocks.find((item) => item.id === optionId);
+      const block = ticketCatalog.blocks.find((item) => item.id === optionId);
 
       if (!block) {
         throwHttpError("shop_ticket_block_invalid", "El bloque seleccionado no es válido.", 400);
@@ -5152,14 +5197,14 @@ function normalizeRegistrationShopCart(rawItems, discountCode) {
 
       optionLabel = block.label;
     }
-    if (getRegistrationTicketPassType(product.id) === "day") {
+    if (passType === "day") {
       if (!optionId) throwHttpError("shop_ticket_day_required", "Selecciona el día de tu Day pass.", 400);
-      const day = ticketEvent.days.find((item) => item.id === optionId);
+      const day = ticketCatalog.days.find((item) => item.id === optionId);
       if (!day) throwHttpError("shop_ticket_day_invalid", "El día seleccionado no es válido.", 400);
       optionLabel = day.label;
     }
-    const danceId = optionalString(rawItem?.danceId);
-    const danceTitle = optionalString(rawItem?.danceTitle);
+    const danceId = passType ? "" : optionalString(rawItem?.danceId);
+    const danceTitle = passType ? "" : optionalString(rawItem?.danceTitle);
     const groupKey = [product.id, optionId, danceId].filter(Boolean).join(":");
     const existingItem = groupedItems.get(groupKey) || {
       danceId,
@@ -5172,13 +5217,16 @@ function normalizeRegistrationShopCart(rawItems, discountCode) {
     };
 
     existingItem.quantity += quantity;
+    if (existingItem.quantity > 100) {
+      throwHttpError("shop_quantity_invalid", "La cantidad de un producto no es válida.", 400);
+    }
     groupedItems.set(groupKey, existingItem);
   }
 
   const lineItems = Array.from(groupedItems.values()).map((groupedItem) => {
     const { danceId, danceTitle, groupKey, optionId, optionLabel, product, quantity } = groupedItem;
     const unitPrice = getRegistrationTicketPassType(product.id) === "block"
-      ? getSinglePassPrice(Date.now(), ticketEvent.eventId)
+      ? getSinglePassPrice(Date.now(), ticketCatalog.eventId)
       : product.price;
     const amount = unitPrice * quantity;
     const title = [product.name, optionLabel || danceTitle].filter(Boolean).join(" · ");
@@ -5188,7 +5236,7 @@ function normalizeRegistrationShopCart(rawItems, discountCode) {
       danceId: danceId || undefined,
       danceTitle: danceTitle || undefined,
       optionId: optionId || undefined,
-      eventId: product.itemType === "ticket" ? ticketEvent.eventId : undefined,
+      eventId: product.itemType === "ticket" ? ticketCatalog.eventId : undefined,
       optionLabel: optionLabel || undefined,
       productId: product.id,
       productName: product.name,
@@ -5850,12 +5898,19 @@ async function updateRegistrationShopOrderStatus(db, {
   )));
 
   if (status === "paid") {
-    if (ticketLineItems.length && (ticketEventIds.size !== 1 || !ticketEventIds.has(ticketEvent.eventId))) {
+    const orderEventId = existingOrder.event_id || ticketEvent.eventId;
+    if (ticketLineItems.length && (ticketEventIds.size !== 1 || !ticketEventIds.has(orderEventId) || !getTicketEvent(orderEventId))) {
       throwHttpError(
         "ticket_event_not_available",
         "La edición de estos boletos aún no tiene un catálogo de acceso habilitado.",
         409,
       );
+    }
+    if (ticketLineItems.length && orderEventId !== ticketEvent.eventId) {
+      const specs = getRegistrationEventTicketSpecs(existingOrder);
+      if (!specs.length || specs.some((spec) => !getRegistrationTicketCoverage(spec).length)) {
+        throwHttpError("ticket_access_invalid", "Revisa el bloque o día de los boletos antes de aprobar el pago.", 409);
+      }
     }
     if (cancelled) {
       throwHttpError("ticket_order_cancelled", "Los boletos de esta orden están cancelados y no pueden volver a aprobarse.", 409);
@@ -5887,12 +5942,22 @@ async function updateRegistrationShopOrderStatus(db, {
   const singlePassCutoffUnixSeconds = Math.floor(
     (singlePassPricing?.presaleEndsAt ?? registrationSinglePassPricing.presaleEndsAt) / 1000,
   );
+  // Link a public purchase to an existing participant only during an
+  // authenticated review. The buyer-facing receipt uses the supplied contact.
+  const shouldLinkParticipant = status === "paid" && ticketLineItems.length > 0
+    && existingOrder.event_id && existingOrder.event_id !== ticketEvent.eventId && !existingOrder.academy_id;
+  const participant = shouldLinkParticipant
+    ? await getRegistrationShopParticipantByCurp(db, existingOrder.curp, { required: false })
+    : null;
   const result = await db
     .prepare(
       `
         UPDATE registration_shop_orders
         SET
           status = ?,
+          academy_id = COALESCE(academy_id, ?),
+          academy_name = CASE WHEN academy_id IS NULL THEN COALESCE(?, academy_name) ELSE academy_name END,
+          participant_name = CASE WHEN academy_id IS NULL THEN COALESCE(?, participant_name) ELSE participant_name END,
           paid_amount = ?,
           notes = ?,
           paid_at = CASE
@@ -5924,6 +5989,9 @@ async function updateRegistrationShopOrderStatus(db, {
     )
     .bind(
       status,
+      participant?.academy_id ?? null,
+      participant?.academy_name ?? null,
+      participant?.full_name ?? null,
       nextPaidAmount,
       nextNotes,
       status,
@@ -6027,6 +6095,7 @@ async function ensureRegistrationEventTicketsForOrder(db, order, sourceOrderType
               qr_payload
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(source_order_type, source_order_id, ticket_number) DO NOTHING
           `,
         )
         .bind(
@@ -6037,7 +6106,7 @@ async function ensureRegistrationEventTicketsForOrder(db, order, sourceOrderType
           ticketCode,
           index + 1,
           ticketSpec.label,
-          order.participant_name,
+          sourceOrderType === "shop" && ticketSpec.eventId !== ticketEvent.eventId ? order.buyer_name : order.participant_name,
           buildRegistrationTicketQrPayload(ticketCode),
         )
         .run();
@@ -7871,9 +7940,13 @@ async function serializeRegistrationShopOrderWithProof(db, order, options) {
 
 async function serializePublicRegistrationShopOrderWithProof(db, order) {
   const proof = await getLatestRegistrationShopPaymentProof(db, order.id);
+  const serialized = serializeRegistrationShopOrder(order);
+  const isCurrentTicketOrder = serialized.eventId !== ticketEvent.eventId
+    && serialized.lineItems.some(isRegistrationShopTicketPaymentLineItem);
 
   return {
-    ...serializeRegistrationShopOrder(order),
+    ...serialized,
+    ...(isCurrentTicketOrder ? { participantName: order.buyer_name, academyId: null, academyName: "" } : {}),
     proof: proof
       ? {
           id: proof.id,

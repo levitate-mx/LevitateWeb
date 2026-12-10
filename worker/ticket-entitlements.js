@@ -1,6 +1,7 @@
 import ticketEvent from "../shared/ticket-event.json" with { type: "json" };
+import { getTicketEvent } from "../shared/ticket-sale-events.js";
 
-export function getRegistrationEventTicketSpecs(order, catalog = ticketEvent) {
+export function getRegistrationEventTicketSpecs(order, catalog) {
   let lines;
   try { lines = JSON.parse(order.line_items_json || "[]"); } catch { return []; }
   if (!Array.isArray(lines)) return [];
@@ -11,9 +12,10 @@ export function getRegistrationEventTicketSpecs(order, catalog = ticketEvent) {
     const rawProductId = lineItem.productId || lineItem.id;
     const productId = typeof rawProductId === "string" ? rawProductId.trim().split(":")[0] : "";
     const passType = getRegistrationTicketPassType(productId);
-    const block = passType === "block" ? catalog.blocks.find((item) => item.id === lineItem.optionId) || null : null;
-    const day = passType === "day" ? (catalog.days || []).find((item) => item.id === lineItem.optionId) || null : null;
-    const eventId = lineItem.eventId || "edomex-2026-otono";
+    const eventId = lineItem.eventId || order.event_id || ticketEvent.eventId;
+    const eventCatalog = catalog ?? getTicketEvent(eventId);
+    const block = passType === "block" ? eventCatalog?.blocks.find((item) => item.id === lineItem.optionId) || null : null;
+    const day = passType === "day" ? (eventCatalog?.days || []).find((item) => item.id === lineItem.optionId) || null : null;
     return Array.from({ length: quantity }, () => ({ label, passType, block, day, eventId }));
   });
 }
@@ -25,7 +27,8 @@ export function getRegistrationTicketPassType(productId) {
   return null;
 }
 
-export function getRegistrationTicketCoverage(spec, catalog = ticketEvent) {
+export function getRegistrationTicketCoverage(spec, catalog = getTicketEvent(spec?.eventId || ticketEvent.eventId)) {
+  if (!catalog) return [];
   if (spec?.passType === "full") return catalog.blocks.map((block) => block.id);
   if (spec?.passType === "block") return spec.block ? [spec.block.id] : [];
   if (spec?.passType === "day" && Array.isArray(spec.day?.blockIds)) {
@@ -41,7 +44,7 @@ function isRegistrationTicketLineItem(lineItem) {
   const itemType = String(lineItem.itemType || lineItem.type || "").toLowerCase();
   const visual = String(lineItem.visual || "").toLowerCase();
   const productId = String(lineItem.productId || lineItem.id || "").toLowerCase();
-  return category === "boletos" || category === "tickets" || itemType === "ticket" || visual === "ticket" || productId.startsWith("ticket-");
+  return category === "boletos" || category === "tickets" || itemType === "ticket" || visual === "ticket" || productId.startsWith("ticket-") || Boolean(getRegistrationTicketPassType(productId.split(":")[0]));
 }
 
 function getRegistrationTicketLineQuantity(lineItem) {

@@ -242,7 +242,7 @@ test('another event reads its original counters and metadata without the new led
   assert.deepEqual(report.blocks.map(row => row.id), ticketEvent.blocks.map(row => row.id));
   assert.equal(block(report, 'bloque-4').total, 4);
   assert.equal(block(report, 'bloque-4a'), undefined);
-  assert.deepEqual(report.events.map(event => event.id), [ticketEvent.eventId, eventId]);
+  assert.deepEqual(report.events.map(event => event.id).sort(), [ticketEvent.eventId, 'orizaba-2027', 'cdmx-2027', eventId].sort());
   checkCounters(report);
 });
 
@@ -253,7 +253,11 @@ test('empty current event returns seven operational zero counters and unknown ev
   assert.equal(report.uniqueAdmissions, 0);
   assert.deepEqual(report.blocks.map(row => row.id), sessionIds);
   assert.ok(report.blocks.every(row => row.total === 0 && row.single === 0 && row.day === 0 && row.full === 0));
-  assert.deepEqual(report.events, [{ id: ticketEvent.eventId, name: ticketEvent.eventName }]);
+  assert.deepEqual(report.events, [
+    { id: ticketEvent.eventId, name: ticketEvent.eventName },
+    { id: 'orizaba-2027', name: 'Orizaba · Primavera 2027' },
+    { id: 'cdmx-2027', name: 'CDMX · Primavera 2027' },
+  ]);
   for (const read of [getTicketAttendance, getTicketSalesSummary]) {
     await assert.rejects(read(f.db, 'not-an-event'), error => error.statusCode === 404);
   }

@@ -1,3 +1,4 @@
+import { getTicketEvent } from "../../../shared/ticket-sale-events.js";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -358,6 +359,7 @@ type RegistrationEventTicketStatus = "active" | "used" | "cancelled";
 
 type RegistrationEventTicket = {
   id: string;
+  eventId?: string;
   sourceOrderType: string;
   sourceOrderId: string;
   ticketCode: string;
@@ -4134,7 +4136,8 @@ async function createTicketArtwork(order: RegistrationTicketPdfOrder, ticket: Re
     drawText("Levitate", padding, 92, 34, ink, 820);
   }
 
-  drawText("BOLETO DE ENTRADA", padding, 184, 18, pink, 880);
+  const eventName = ticket.eventId && getTicketEvent(ticket.eventId)?.eventName;
+  drawText(eventName ? `BOLETO DE ENTRADA · ${eventName}` : "BOLETO DE ENTRADA", padding, 184, 18, pink, 880);
   drawWrappedText(ticket.ticketLabel, padding, 258, width - padding * 2, 64, 66, ink, 760);
 
   drawRoundRect(padding, 404, width - padding * 2, 424, 12, "rgba(255,255,255,0.62)", line);

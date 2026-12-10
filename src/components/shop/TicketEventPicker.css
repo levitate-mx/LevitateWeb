@@ -1,0 +1,56 @@
+.ticket-shop-event-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border-block: 1px solid var(--ticket-shop-line);
+}
+
+.ticket-shop-event-picker label {
+  display: grid;
+  flex: 1 1 240px;
+  max-width: 32rem;
+  min-width: 0;
+  gap: 8px;
+}
+
+.ticket-shop-event-picker label > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ticket-shop-ink);
+  font-weight: 750;
+}
+
+.ticket-shop-event-picker label svg {
+  color: var(--ticket-shop-blue);
+}
+
+.ticket-shop-event-picker select {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 16px;
+  border: 1px solid var(--ticket-shop-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ticket-shop-ink);
+  font: inherit;
+}
+
+.ticket-shop-product .ticket-shop-block-note {
+  border-inline-start: 2px solid var(--ticket-shop-pink);
+  padding-inline-start: 12px;
+  font-size: 0.9rem;
+}
+
+.ticket-shop-block-note strong {
+  color: var(--ticket-shop-ink);
+}
+
+@media (min-width: 1181px) {
+  .ticket-shop-products--events:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

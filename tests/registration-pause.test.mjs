@@ -449,7 +449,7 @@ test('ticket closure is final while Edomex photo and video orders and proofs rem
   const { json: { order: ticketOrder } } = await f.request('/shop/order', {
     status: 201,
     envOverrides: { TICKET_SALES_PAUSED: 'false' },
-    body: { ...buyer, items: [{ productId: 'full', quantity: 1 }] },
+    body: { ...buyer, eventId: 'edomex-2026-otono', items: [{ productId: 'full', quantity: 1 }] },
   });
 
   const invalidToken = await f.request('/shop/order/proof', {
@@ -731,7 +731,7 @@ test('production policy leaves November 2 open and closes new Edomex dances at e
   assert.deepEqual(defaults.acquisitionsClosedVenues, ['edomex']);
   assert.equal(deployment.vars.REGISTRATION_PAUSED_VENUES, 'edomex');
   assert.equal(deployment.vars.REGISTRATION_ACQUISITIONS_CLOSED_VENUES, 'edomex');
-  assert.equal(deployment.vars.TICKET_SALES_PAUSED, 'true');
+  assert.equal(deployment.vars.TICKET_SALES_PAUSED, 'false');
   assert.match(defaults.message, /nuevas coreografías/i);
   assert.match(defaults.acquisitionsMessage, /inscripciones.*pagos.*comprobantes.*boletos.*workshops/i);
   assert.match(defaults.acquisitionsMessage, /foto y video.*disponibles/i);

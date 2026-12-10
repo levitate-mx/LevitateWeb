@@ -8,14 +8,14 @@ export { getTicketAttendance } from "./ticket-attendance-report.js";
 // Only the attempt that inserts the canonical admission may issue a wristband,
 // increment the original seven counters or mark the QR used for the first time.
 export async function recordTicketAdmission(db, {
-  ticket, order, orderTable, passType, dayId, accessSession, coverage, usedBy, device, actorId,
+  catalog, ticket, order, orderTable, passType, dayId, accessSession, coverage, usedBy, device, actorId,
 }) {
   const scanId = crypto.randomUUID();
   const admittedAt = new Date().toISOString().slice(0, 19).replace("T", " ");
   const splitAccess = isSplitAccessSession(accessSession) && coverage.includes("bloque-4");
   const operationalCoverage = passType === "block" && splitAccess
     ? [accessSession.id]
-    : getAccessCoverage(coverage);
+    : getAccessCoverage(coverage, catalog.eventId);
   const sourceBlockId = passType === "block" ? coverage[0] || null : null;
   const eligible = `
     SELECT ticket.id FROM registration_event_tickets AS ticket
@@ -38,10 +38,10 @@ export async function recordTicketAdmission(db, {
         ))
       )
   `;
-  const eligibleParams = [ticket.id, ticket.ticket_number, ticketEvent.eventId, ticket.source_order_type,
+  const eligibleParams = [ticket.id, ticket.ticket_number, catalog.eventId, ticket.source_order_type,
     ticket.source_order_id, order.line_items_json, splitAccess ? 1 : 0, passType];
   const actor = [device?.id || null, device?.name || "Administración", device ? "scanner" : "admin", actorId || device?.id || null];
-  const counts = ticketEvent.blocks.map((block) => ({
+  const counts = catalog.blocks.map((block) => ({
     id: block.id,
     total: Number(coverage.includes(block.id)),
     single: Number(passType === "block" && coverage.includes(block.id)),
@@ -53,14 +53,14 @@ export async function recordTicketAdmission(db, {
       INSERT INTO registration_attendance_events(id, name, venue, metadata_json)
       SELECT ?, ?, ?, ? WHERE EXISTS (${eligible})
       ON CONFLICT(id) DO NOTHING
-    `).bind(ticketEvent.eventId, ticketEvent.eventName, ticketEvent.venue, JSON.stringify(ticketEvent), ...eligibleParams),
+    `).bind(catalog.eventId, catalog.eventName, catalog.venue, JSON.stringify(catalog), ...eligibleParams),
     db.prepare(`
       INSERT INTO registration_ticket_access_scans
         (id, event_id, ticket_id, access_session_id, pass_type, day_id, source_block_id,
           device_id, device_name, actor_type, actor_id, coverage_json, admitted_at)
       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (${eligible})
       ON CONFLICT(event_id, ticket_id, access_session_id) DO NOTHING
-    `).bind(scanId, ticketEvent.eventId, ticket.id, accessSession.id, passType, dayId || null, sourceBlockId,
+    `).bind(scanId, catalog.eventId, ticket.id, accessSession.id, passType, dayId || null, sourceBlockId,
       ...actor, JSON.stringify(operationalCoverage), admittedAt, ...eligibleParams),
     db.prepare(`
       INSERT INTO registration_ticket_admissions
@@ -69,8 +69,8 @@ export async function recordTicketAdmission(db, {
       WHERE EXISTS (SELECT 1 FROM registration_ticket_access_scans WHERE id = ?)
         AND NOT EXISTS (SELECT 1 FROM registration_ticket_admissions WHERE event_id = ? AND ticket_id = ?)
       ON CONFLICT(event_id, ticket_id) DO NOTHING
-    `).bind(scanId, ticketEvent.eventId, ticket.id, passType, dayId || null, accessSession.id,
-      ...actor, JSON.stringify(coverage), admittedAt, scanId, ticketEvent.eventId, ticket.id),
+    `).bind(scanId, catalog.eventId, ticket.id, passType, dayId || null, accessSession.id,
+      ...actor, JSON.stringify(coverage), admittedAt, scanId, catalog.eventId, ticket.id),
     db.prepare(`
       INSERT INTO registration_attendance_blocks(event_id, block_id, total, single_count, day_count, full_count)
       SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.total'),
@@ -82,12 +82,12 @@ export async function recordTicketAdmission(db, {
         day_count = day_count + excluded.day_count,
         full_count = full_count + excluded.full_count
       WHERE excluded.total > 0
-    `).bind(ticketEvent.eventId, JSON.stringify(counts), scanId),
+    `).bind(catalog.eventId, JSON.stringify(counts), scanId),
     db.prepare(`
       UPDATE registration_attendance_events
       SET unique_admissions = unique_admissions + 1, updated_at = ?
       WHERE id = ? AND EXISTS (SELECT 1 FROM registration_ticket_admissions WHERE id = ?)
-    `).bind(admittedAt, ticketEvent.eventId, scanId),
+    `).bind(admittedAt, catalog.eventId, scanId),
     db.prepare(`
       UPDATE registration_event_tickets
       SET status = 'used', used_at = ?, used_by = ?, updated_at = ?

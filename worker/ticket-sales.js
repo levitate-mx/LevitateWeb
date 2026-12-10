@@ -1,3 +1,4 @@
+import { getTicketEvent } from "../shared/ticket-sale-events.js";
 import ticketEvent from "../shared/ticket-event.json" with { type: "json" };
 import { getRegistrationEventTicketSpecs, getRegistrationTicketCoverage } from "./ticket-entitlements.js";
 import { getAccessCoverage, getAccessSessionsForEvent } from "./ticket-access.js";
@@ -21,13 +22,14 @@ export async function getTicketSalesSummary(db, eventId = ticketEvent.eventId) {
   const stored = await db.prepare(`
     SELECT name, venue, metadata_json FROM registration_attendance_events WHERE id = ?
   `).bind(eventId).first();
-  if (!stored && eventId !== ticketEvent.eventId) {
+  const configured = getTicketEvent(eventId);
+  if (!stored && !configured) {
     const error = new Error("No se encontró el evento solicitado.");
     error.code = "ticket_sales_event_not_found";
     error.statusCode = 404;
     throw error;
   }
-  const catalog = stored ? JSON.parse(stored.metadata_json) : ticketEvent;
+  const catalog = stored ? JSON.parse(stored.metadata_json) : configured;
   const blocks = getAccessSessionsForEvent(catalog, eventId).map((block) => ({
     id: block.id, label: block.label, dayId: block.dayId, date: block.date,
     total: 0, single: 0, day: 0, full: 0,
@@ -44,9 +46,7 @@ export async function getTicketSalesSummary(db, eventId = ticketEvent.eventId) {
       const originalCoverage = spec?.eventId === eventId ? getRegistrationTicketCoverage(spec, catalog) : [];
       // Order line items retain their original financial block IDs. A merged
       // session counts each QR once, while Single 4 covers both parts.
-      const coverage = [...new Set(eventId === ticketEvent.eventId
-        ? getAccessCoverage(originalCoverage)
-        : originalCoverage)].filter((id) => byBlock.has(id));
+      const coverage = [...new Set(getAccessCoverage(originalCoverage, eventId))].filter((id) => byBlock.has(id));
       if (!coverage.length) {
         unassignedTickets += 1;
         continue;

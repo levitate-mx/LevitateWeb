@@ -29,7 +29,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createTicketsPdfBlob, downloadBlob } from "../admin/RegistrationScreens";
 import { LevitateFooter } from "../home/LevitateFooter";
 import { LevitateHeader } from "../home/LevitateHeader";
-import ticketEvent from "../../../shared/ticket-event.json";
+import { getTicketEvent, ticketSaleEvents } from "../../../shared/ticket-sale-events.js";
+import "./TicketEventPicker.css";
 import ticketPricing from "../../../shared/ticket-pricing.json";
 import { emiTransferAccount } from "../../data/paymentAccounts";
 
@@ -102,6 +103,7 @@ type ShopPaymentProof = {
 
 type ShopOrder = {
   id: string;
+  eventId?: string;
   accessToken?: string | null;
   curp: string;
   participantName: string;
@@ -186,37 +188,13 @@ type ApiErrorResponse = {
 
 type ShopMode = "tickets" | "media";
 
-const blockOptions: TicketOption[] = ticketEvent.blocks;
-const dayOptions: TicketOption[] = ticketEvent.days;
-const ticketSalesEndsAt = Date.parse(ticketEvent.salesEndsAt);
+type SaleEvent = (typeof ticketSaleEvents)[number];
 
-const singlePassPricing = ticketPricing.singlePass[ticketEvent.eventId as keyof typeof ticketPricing.singlePass];
-const singlePassPresaleEndsAt = Date.parse(singlePassPricing.presaleEndsAt);
-
-const ticketProductDefinitions: TicketProduct[] = [
-  {
-    id: "block",
-    name: "Single pass",
-    description: "Acceso individual al bloque de competencia que elijas.",
-    price: singlePassPricing.regularPrice,
-    selectionLabel: "Elegir bloque",
-    options: blockOptions,
-  },
-  {
-    id: "day",
-    name: "Day pass",
-    description: "Acceso individual a todos los bloques del día seleccionado.",
-    price: 450,
-    selectionLabel: "Elegir día",
-    options: dayOptions,
-  },
-  {
-    id: "full",
-    name: "Full pass",
-    description: "Acceso individual a todos los bloques del evento.",
-    price: 600,
-  },
-];
+const ticketPricingByEvent: Record<string, (typeof ticketPricing.singlePass)["orizaba-2027"]> = ticketPricing.singlePass;
+const ticketDeadlines = ticketSaleEvents.flatMap((event) => [
+  Date.parse(event.salesEndsAt),
+  Date.parse(ticketPricingByEvent[event.eventId].presaleEndsAt),
+]).sort((a, b) => a - b);
 
 const admissionRules = [
   "El acceso y lugares disponibles son por orden de llegada.",
@@ -401,125 +379,66 @@ function formatCurrency(value: number) {
   return currencyFormatter.format(value);
 }
 
-function getTicketProducts(isPresale: boolean): TicketProduct[] {
-  return ticketProductDefinitions.map((product) => product.id === "block" ? {
-    ...product,
-    price: isPresale ? singlePassPricing.presalePrice : singlePassPricing.regularPrice,
-    priceNote: isPresale ? "Preventa hasta las 00:00h de hoy" : undefined,
-    regularPrice: isPresale ? singlePassPricing.regularPrice : undefined,
-  } : product);
+function getTicketProducts(event: SaleEvent, now: number): TicketProduct[] {
+  const pricing = ticketPricingByEvent[event.eventId];
+  const presaleEndsAt = Date.parse(pricing.presaleEndsAt);
+  const isPresale = now < presaleEndsAt;
+  const lastPresaleDay = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "long",
+    timeZone: pricing.timeZone,
+  }).format(presaleEndsAt - 1);
+
+  const products: TicketProduct[] = [{
+    id: "block",
+    name: "Single pass",
+    description: "Acceso individual al bloque de competencia que elijas.",
+    price: isPresale ? pricing.presalePrice : pricing.regularPrice,
+    priceNote: isPresale ? `Preventa hasta el ${lastPresaleDay}` : undefined,
+    regularPrice: isPresale ? pricing.regularPrice : undefined,
+    selectionLabel: "Elegir bloque",
+    options: event.blocks,
+  }];
+  if (event.days.length) {
+    products.push({
+      id: "day",
+      name: "Day pass",
+      description: "Acceso individual a todos los bloques del día seleccionado.",
+      price: 450,
+      selectionLabel: "Elegir día",
+      options: event.days,
+    });
+  }
+  products.push({
+    id: "full",
+    name: "Full pass",
+    description: "Acceso individual a todos los bloques del evento.",
+    price: 600,
+  });
+  return products;
 }
 
-function useSinglePassPresale() {
-  const [isPresale, setIsPresale] = useState(() => Date.now() < singlePassPresaleEndsAt);
-
+function useTicketClock() {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    let timeout: number | undefined;
-    const updatePrice = () => {
-      window.clearTimeout(timeout);
-      const remaining = singlePassPresaleEndsAt - Date.now();
-      setIsPresale(remaining > 0);
-      if (remaining > 0) {
-        timeout = window.setTimeout(updatePrice, Math.min(remaining, 2147483647));
-      }
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const current = Date.now();
+      setNow(current);
+      const nextDeadline = ticketDeadlines.find((deadline) => deadline > current);
+      if (nextDeadline) timer = window.setTimeout(refresh, Math.min(nextDeadline - current, 2147483647));
     };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        updatePrice();
-      }
-    };
-
-    updatePrice();
-    window.addEventListener("focus", updatePrice);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      window.clearTimeout(timeout);
-      window.removeEventListener("focus", updatePrice);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-
-  return isPresale;
-}
-
-function useTicketSalesClosed() {
-  const [isClosed, setIsClosed] = useState(() => Date.now() >= ticketSalesEndsAt);
-
-  useEffect(() => {
-    let timeout: number | undefined;
-    const updateStatus = () => {
-      window.clearTimeout(timeout);
-      const remaining = ticketSalesEndsAt - Date.now();
-      setIsClosed(remaining <= 0);
-      if (remaining > 0) {
-        timeout = window.setTimeout(updateStatus, Math.min(remaining, 2147483647));
-      }
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        updateStatus();
-      }
-    };
-
-    updateStatus();
-    window.addEventListener("focus", updateStatus);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      window.clearTimeout(timeout);
-      window.removeEventListener("focus", updateStatus);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, []);
-
-  return isClosed;
-}
-
-function useTicketSalesRemaining() {
-  const [remainingMs, setRemainingMs] = useState(() => Math.max(0, ticketSalesEndsAt - Date.now()));
-
-  useEffect(() => {
-    const updateRemaining = () => setRemainingMs(Math.max(0, ticketSalesEndsAt - Date.now()));
-    const interval = window.setInterval(updateRemaining, 1000);
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        updateRemaining();
-      }
-    };
-
-    updateRemaining();
-    window.addEventListener("focus", updateRemaining);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", updateRemaining);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, []);
-
-  return remainingMs;
-}
-
-function TicketSalesCountdown() {
-  const remainingSeconds = Math.ceil(useTicketSalesRemaining() / 1000);
-  const hours = Math.floor(remainingSeconds / 3600);
-  const minutes = Math.floor((remainingSeconds % 3600) / 60);
-  const seconds = remainingSeconds % 60;
-  const countdown = [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
-
-  return (
-    <time
-      aria-label={`Quedan ${hours} horas, ${minutes} minutos y ${seconds} segundos para comprar accesos`}
-      className="ticket-shop-countdown"
-      dateTime={ticketEvent.salesEndsAt}
-      role="timer"
-    >
-      <span>Cierre en</span>
-      <strong>{countdown}</strong>
-    </time>
-  );
+  return now;
 }
 
 function getMediaProduct(productId: MediaProduct["id"]) {
@@ -528,21 +447,6 @@ function getMediaProduct(productId: MediaProduct["id"]) {
 
 function getOption(product: TicketProduct, optionId?: string) {
   return optionId ? product.options?.find((option) => option.id === optionId) : undefined;
-}
-
-function getTicketOptionSelectLabel(product: TicketProduct, option: TicketOption) {
-  if (product.id !== "block") {
-    return `${option.label} · ${option.detail}`;
-  }
-
-  const blockNumber = Number(option.id.match(/^bloque-(\d+)$/)?.[1]);
-  const discipline = blockNumber >= 1 && blockNumber <= 3
-    ? "Motion"
-    : blockNumber >= 4 && blockNumber <= 7
-      ? "Aerial"
-      : null;
-
-  return [discipline, option.label, option.detail].filter(Boolean).join(" · ");
 }
 
 function getCartItemId(productId: TicketProduct["id"], optionId?: string) {
@@ -601,12 +505,12 @@ function writeCartCookie<T>(name: string, items: T[]) {
   writeCookieValue(name, JSON.stringify(items));
 }
 
-function normalizeStoredTicketCartItem(item: unknown): TicketCartItem | null {
+function normalizeStoredTicketCartItem(item: unknown, products: TicketProduct[]): TicketCartItem | null {
   const candidate = item as Partial<TicketCartItem> | null;
   const productId = candidate?.productId;
-  const product = ticketProductDefinitions.find((ticketProduct) => ticketProduct.id === productId);
+  const product = products.find((ticketProduct) => ticketProduct.id === productId);
   const optionId = typeof candidate?.optionId === "string" ? candidate.optionId : undefined;
-  const hasValidOption = !optionId || product?.options?.some((option) => option.id === optionId);
+  const hasValidOption = product?.options ? product.options.some((option) => option.id === optionId) : !optionId;
   const quantity = Number(candidate?.quantity);
 
   if (!product || !hasValidOption || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
@@ -688,6 +592,7 @@ function normalizeStoredShopOrder(value: unknown): ShopOrder | null {
 
   return {
     id: candidate.id,
+    eventId: typeof candidate.eventId === "string" ? candidate.eventId : undefined,
     accessToken: typeof candidate.accessToken === "string" ? candidate.accessToken : null,
     curp: normalizeCurp(candidate.curp),
     participantName: candidate.participantName,
@@ -1105,13 +1010,12 @@ function useShopMode(initialMode?: ShopMode) {
 
 export function ShopPage({ initialMode }: { initialMode?: ShopMode }) {
   const shopMode = useShopMode(initialMode);
-  const ticketSalesClosed = useTicketSalesClosed();
 
   if (shopMode === "media") {
     return <PhotoVideoShopPage />;
   }
 
-  return <TicketShopPage salesClosed={ticketSalesClosed} />;
+  return <TicketShopPage />;
 }
 
 function ShopTicketQrCard({ ticket }: { ticket: ShopEventTicket }) {
@@ -1153,23 +1057,17 @@ function ShopTicketQrCard({ ticket }: { ticket: ShopEventTicket }) {
   );
 }
 
-function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
-  const isSinglePassPresale = useSinglePassPresale();
-  const ticketProducts = useMemo(() => getTicketProducts(isSinglePassPresale), [isSinglePassPresale]);
+function TicketShopPage() {
+  const now = useTicketClock();
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const selectedEvent = ticketSaleEvents.find((event) => event.eventId === selectedEventId);
+  const openEvents = ticketSaleEvents.filter((event) => now < Date.parse(event.salesEndsAt));
+  const ticketProducts = useMemo(() => selectedEvent ? getTicketProducts(selectedEvent, now) : [], [selectedEvent, now]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSalesClosedNoticeOpen, setIsSalesClosedNoticeOpen] = useState(false);
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({
-    block: blockOptions[0]?.id ?? "",
-    day: dayOptions[0]?.id ?? "",
-  });
-  const [draftQuantities, setDraftQuantities] = useState<Record<string, number>>({
-    block: 1,
-    day: 1,
-    full: 1,
-  });
-  const [cartItems, setCartItems] = useState<TicketCartItem[]>(() => (
-    readCartCookie(ticketCartCookieName, normalizeStoredTicketCartItem)
-  ));
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const [draftQuantities, setDraftQuantities] = useState<Record<string, number>>({});
+  const [cartItems, setCartItems] = useState<TicketCartItem[]>([]);
   const [linkedOrderLookup] = useState(() => getLinkedShopOrderLookup());
   const [isNewPurchase] = useState(() => (
     typeof window !== "undefined" && !linkedOrderLookup && new URLSearchParams(window.location.search).get("compra") === "nueva"
@@ -1185,7 +1083,6 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
   });
   const [buyerError, setBuyerError] = useState("");
   const [proofError, setProofError] = useState("");
-  const [isBuyerConfirmed, setIsBuyerConfirmed] = useState(Boolean(storedCheckout?.order.accessToken));
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [isUploadingProof, setIsUploadingProof] = useState(false);
   const [isTicketPdfLoading, setIsTicketPdfLoading] = useState(false);
@@ -1196,14 +1093,20 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
   );
   const [isProofSubmitted, setIsProofSubmitted] = useState(Boolean(storedCheckout?.order.proof));
   const [selectedProofFile, setSelectedProofFile] = useState<File | null>(null);
-  const [shopOrder, setShopOrder] = useState<ShopOrder | null>(storedCheckout?.order ?? null);
-  const existingOrderOnly = Boolean(linkedOrderLookup || (salesClosed && shopOrder?.accessToken));
+  const [shopOrder, setShopOrder] = useState<ShopOrder | null>(storedCheckout?.order.accessToken ? storedCheckout.order : null);
+  const existingOrderOnly = Boolean(linkedOrderLookup || shopOrder);
+  const orderEventId = shopOrder?.eventId || shopOrder?.lineItems?.find((item) => item.eventId)?.eventId;
+  // Historical receipts can predate the eventId field on orders and line items.
+  const salesEvent = shopOrder ? getTicketEvent(orderEventId || "edomex-2026-otono") : selectedEvent;
+  const salesClosed = salesEvent ? now >= Date.parse(salesEvent.salesEndsAt) : Boolean(shopOrder) || openEvents.length === 0;
+  const cartCookie = selectedEvent ? `${ticketCartCookieName}_${selectedEvent.eventId}` : "";
   const proofInputRef = useRef<HTMLInputElement | null>(null);
   const selectedPaymentMethod = ticketPaymentMethods[0];
   const cartLines = useMemo(
     () =>
-      cartItems.map((item) => {
-        const product = ticketProducts.find((product) => product.id === item.productId) ?? ticketProducts[0];
+      cartItems.flatMap((item) => {
+        const product = ticketProducts.find((product) => product.id === item.productId);
+        if (!product) return [];
         return {
           ...item,
           option: getOption(product, item.optionId),
@@ -1244,7 +1147,6 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
         setOrderReference(getShopPaymentReference(order));
         setProofFileName(order.proof?.fileName ?? "");
         setIsProofSubmitted(Boolean(order.proof));
-        setIsBuyerConfirmed(true);
         setProofMessage(
           order.status === "paid" && order.tickets?.length
             ? "Pago aprobado. Tus accesos con QR ya están disponibles."
@@ -1316,11 +1218,11 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       window.removeEventListener("focus", refreshOrder);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isSinglePassPresale, shopOrder?.accessToken, shopOrder?.id, shopOrder?.status]);
+  }, [shopOrder?.accessToken, shopOrder?.id, shopOrder?.status]);
 
   useEffect(() => {
-    if (!linkedOrderLookup) writeCartCookie(ticketCartCookieName, cartItems);
-  }, [cartItems, linkedOrderLookup]);
+    if (cartCookie && !existingOrderOnly) writeCartCookie(cartCookie, cartItems);
+  }, [cartCookie, cartItems, existingOrderOnly]);
 
   useEffect(() => {
     if (existingOrderOnly || (!isCartOpen && !isSalesClosedNoticeOpen)) {
@@ -1347,33 +1249,17 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
     };
   }, [existingOrderOnly, isCartOpen, isSalesClosedNoticeOpen]);
 
-  const clearPaymentProof = () => {
-    setProofError("");
-    setProofFileName("");
-    setProofMessage("");
-    setIsProofSubmitted(false);
-    setSelectedProofFile(null);
-    if (proofInputRef.current) {
-      proofInputRef.current.value = "";
-    }
-  };
-
-  const markCheckoutDirty = () => {
-    setIsBuyerConfirmed(false);
-    setOrderReference("");
-    setShopOrder(null);
-    clearCookieValue(ticketCheckoutCookieName);
-    clearPaymentProof();
-  };
-
-  const markCartUpdated = () => {
+  const selectEvent = (eventId: string) => {
+    const event = openEvents.find((candidate) => candidate.eventId === eventId);
+    if (!event || isCreatingOrder) return;
+    const products = getTicketProducts(event, now);
+    const savedCart = readCartCookie(`${ticketCartCookieName}_${eventId}`, (item) => normalizeStoredTicketCartItem(item, products));
+    setSelectedEventId(eventId);
+    setSelectedOptions({});
+    setDraftQuantities({});
+    setCartItems(savedCart);
     setBuyerError("");
-    if (isBuyerConfirmed) {
-      markCheckoutDirty();
-      return;
-    }
-
-    clearPaymentProof();
+    setIsCartOpen(false);
   };
 
   const updateDraftQuantity = (productId: TicketProduct["id"], step: number) => {
@@ -1389,7 +1275,9 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       return;
     }
 
-    const optionId = product.options?.length ? selectedOptions[product.id] : undefined;
+    if (!selectedEvent || isCreatingOrder) return;
+    const optionId = product.options ? selectedOptions[product.id] : undefined;
+    if (product.options && !getOption(product, optionId)) return;
     const quantity = draftQuantities[product.id] ?? 1;
     const itemId = getCartItemId(product.id, optionId);
 
@@ -1403,7 +1291,7 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
         : [...cartItems, { id: itemId, optionId, productId: product.id, quantity }],
     );
     setIsCartOpen(true);
-    markCartUpdated();
+    setBuyerError("");
   };
 
   const changeCartQuantity = (itemId: string, step: number) => {
@@ -1412,17 +1300,19 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       return;
     }
 
+    if (isCreatingOrder) return;
     setCartItems(
       cartItems
-        .map((item) => (item.id === itemId ? { ...item, quantity: item.quantity + step } : item))
+        .map((item) => (item.id === itemId ? { ...item, quantity: Math.min(item.quantity + step, 99) } : item))
         .filter((item) => item.quantity > 0),
     );
-    markCartUpdated();
+    setBuyerError("");
   };
 
   const removeCartItem = (itemId: string) => {
+    if (isCreatingOrder) return;
     setCartItems(cartItems.filter((item) => item.id !== itemId));
-    markCartUpdated();
+    setBuyerError("");
   };
 
   const updateBuyerData = (field: keyof BuyerData) => (event: ChangeEvent<HTMLInputElement>) => {
@@ -1433,9 +1323,6 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
         : event.target.value;
     setBuyerData((current) => ({ ...current, [field]: value }));
     setBuyerError("");
-    if (isBuyerConfirmed) {
-      markCheckoutDirty();
-    }
   };
 
   const handleBuyerSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -1446,6 +1333,7 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       return;
     }
 
+    if (!selectedEvent || isCreatingOrder) return;
     if (ticketCount === 0) {
       setBuyerError("Agrega al menos un boleto al carrito.");
       return;
@@ -1491,6 +1379,7 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
           buyerPhoneCountryCode: "+52",
           buyerPhoneNumber: confirmedBuyerData.whatsapp,
           curp: confirmedBuyerData.curp,
+          eventId: selectedEvent.eventId,
           items: cartLines.map((line) => ({
             optionId: line.optionId,
             optionLabel: line.option?.label,
@@ -1501,10 +1390,11 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
         method: "POST",
       });
 
+      clearCookieValue(cartCookie);
+      setIsCartOpen(false);
       setShopOrder(payload.order);
       setBuyerData(confirmedBuyerData);
       setOrderReference(getShopPaymentReference(payload.order));
-      setIsBuyerConfirmed(true);
       setProofFileName(payload.order.proof?.fileName ?? "");
       setIsProofSubmitted(Boolean(payload.order.proof));
       writeCheckoutCookie(ticketCheckoutCookieName, confirmedBuyerData, payload.order);
@@ -1606,8 +1496,6 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       setIsProofSubmitted(true);
       setSelectedProofFile(null);
       if (isCurrentTicketCheckout(payload.order.id)) {
-        setCartItems([]);
-        clearCookieValue(ticketCartCookieName);
         writeCheckoutCookie(ticketCheckoutCookieName, buyerData, payload.order);
       }
       setProofMessage("Comprobante cargado. Administración revisará tu pago y te contactará por WhatsApp.");
@@ -1641,59 +1529,20 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
     }
   };
 
-  const renderBoxOfficeIntro = () => (
-    <section className="ticket-shop-how ticket-shop-how--intro" aria-labelledby="ticket-shop-title">
-      <div>
-        {salesClosed ? <p>Venta de boletos cerrada</p> : null}
-        <h1 id="ticket-shop-title">Taquilla Oficial.</h1>
-      </div>
-      {salesClosed ? null : (
-        <div className="ticket-shop-how__grid">
-          {boxOfficeSteps.map((step) => {
-            const StepIcon = step.icon;
-
-            return (
-              <article key={step.title}>
-                <StepIcon aria-hidden="true" size={24} />
-                <strong>{step.title}</strong>
-                {step.bullets ? (
-                  <ul>
-                    {step.bullets.map((bullet) => (
-                      <li key={bullet}>{bullet}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span>{step.text}</span>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </section>
-  );
-
   const renderTransferCheckout = () => (
     <section className="ticket-shop-payment" aria-label="Checkout por transferencia" aria-live="polite">
       <header>
-        {shopOrder?.status === "paid" || existingOrderOnly ? (
-          <a
-            className="ticket-shop-payment__return"
-            href="/taquilla?compra=nueva"
-            onClick={() => {
-              if (shopOrder && isCurrentTicketCheckout(shopOrder.id)) clearCookieValue(ticketCartCookieName);
-            }}
-          >
-            <ArrowLeft aria-hidden="true" size={17} />
-            {shopOrder?.status === "paid" && !salesClosed ? "Comprar más boletos" : "Volver a la taquilla"}
-          </a>
-        ) : <CreditCard aria-hidden="true" size={22} />}
+        <a className="ticket-shop-payment__return" href="/taquilla?compra=nueva">
+          <ArrowLeft aria-hidden="true" size={17} />
+          {openEvents.length ? "Comprar más boletos" : "Volver a la taquilla"}
+        </a>
         <span>Checkout</span>
       </header>
 
       <div className="ticket-shop-payment__summary">
         <span>Total final</span>
         <strong>{formatCurrency(shopOrder?.amount ?? total)}</strong>
+        <small>{salesEvent?.eventName}</small>
         <small>Referencia: {orderReference}</small>
       </div>
 
@@ -1717,6 +1566,8 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
           </div>
           {proofError ? <p className="ticket-shop-proof__error" role="alert">{proofError}</p> : null}
         </section>
+      ) : shopOrder?.status === "paid" ? (
+        <p role="status">Pago confirmado.</p>
       ) : salesClosed ? (
         <div className="ticket-shop-proof ticket-shop-proof--closed" role="status">
           <strong>La taquilla de esta edición está cerrada.</strong>
@@ -1809,7 +1660,7 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
         <LevitateHeader activeLabel="Tienda" tone="light" useRootLinks variant="pill" />
         <section className="ticket-shop ticket-shop--existing-order" aria-label="Pago de orden existente">
           <div className="ticket-shop-existing-order">
-            {shopOrder && isBuyerConfirmed ? renderTransferCheckout() : (
+            {shopOrder ? renderTransferCheckout() : (
               <p className={buyerError ? "ticket-shop-existing-order__error" : undefined} role={buyerError ? "alert" : "status"}>
                 {buyerError || "Cargando tu orden…"}
               </p>
@@ -1874,29 +1725,34 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
       <LevitateHeader activeLabel="Tienda" tone="light" useRootLinks variant="pill" />
 
       <section className="ticket-shop" id="boletos" aria-labelledby="ticket-shop-title">
-        {renderBoxOfficeIntro()}
+        <header className="ticket-shop-how ticket-shop-how--intro">
+          <h1 id="ticket-shop-title">Taquilla Oficial.</h1>
+        </header>
 
         <div className="ticket-shop__layout">
           <div className="ticket-shop__main">
-            <section className="ticket-shop-deadline ticket-shop-deadline--inline" aria-label="Información de compra">
-              {salesClosed ? <Ticket aria-hidden="true" size={22} /> : <CalendarDays aria-hidden="true" size={22} />}
-              <span className="ticket-shop-deadline__copy">
-                {salesClosed ? (
-                  <span><strong>Venta cerrada.</strong> El catálogo se muestra solo como referencia.</span>
-                ) : (
-                  <>
-                    <span>Venta digital hasta hoy, <strong>4:00 p. m. (CDMX).</strong></span>
-                    <TicketSalesCountdown />
-                  </>
-                )}
-              </span>
-              {salesClosed ? (
-                <a className="ticket-shop-add ticket-shop-media-cta" href="/tienda/foto-video">
-                  Foto y Video <ArrowRight aria-hidden="true" size={18} />
-                </a>
-              ) : (
+            <section className="ticket-shop-event-picker" aria-label="Selección de evento">
+              {openEvents.length ? (
+                <label>
+                  <span><CalendarDays aria-hidden="true" size={19} /> Elige tu evento</span>
+                  <select
+                    disabled={isCreatingOrder}
+                    onChange={(e) => selectEvent(e.target.value)}
+                    value={selectedEventId}
+                  >
+                    <option value="" disabled>Elegir evento</option>
+                    {ticketSaleEvents.map((event) => (
+                      <option disabled={now >= Date.parse(event.salesEndsAt)} key={event.eventId} value={event.eventId}>
+                        {event.eventName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : <strong>La venta de boletos digitales ha concluido.</strong>}
+              {selectedEvent && !salesClosed ? (
                 <button
                   aria-controls="ticket-shop-checkout"
+                  aria-haspopup="dialog"
                   aria-expanded={isCartOpen}
                   className={`ticket-shop-cart-trigger ticket-shop-cart-trigger--inline${isCartOpen ? " is-hidden" : ""}`}
                   onClick={() => setIsCartOpen(true)}
@@ -1906,75 +1762,114 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
                   <span>Carrito</span>
                   <strong>{ticketCount}</strong>
                 </button>
-              )}
+              ) : null}
             </section>
 
-            <section className="ticket-shop-products" aria-label="Tipos de boleto">
-              {ticketProducts.map((product) => (
-                <article className="ticket-shop-product" key={product.id}>
-                  <div className="ticket-shop-product__copy">
-                    <h2>{product.name}</h2>
-                    <p>{product.description}</p>
-                    <div className="ticket-shop-product__price">
-                      <strong>{formatCurrency(product.price)}</strong>
-                      {product.regularPrice ? <span>Normal {formatCurrency(product.regularPrice)}</span> : null}
-                      {product.priceNote ? <small>{product.priceNote}</small> : null}
-                    </div>
-                  </div>
-
-                  <div className="ticket-shop-product__controls">
-                    {product.options ? (
-                      <label>
-                        <span>{product.selectionLabel}</span>
-                        <select
-                          disabled={salesClosed}
-                          onChange={(event) => setSelectedOptions((current) => ({ ...current, [product.id]: event.target.value }))}
-                          value={selectedOptions[product.id]}
-                        >
-                          {product.options.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {getTicketOptionSelectLabel(product, option)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ) : (
-                      <div className="ticket-shop-product__included">
-                        <PackageCheck aria-hidden="true" size={18} />
-                        <span>Incluye todos los bloques del evento.</span>
+            {selectedEvent ? (
+              <section className="ticket-shop-products ticket-shop-products--events" aria-label="Tipos de boleto">
+                {ticketProducts.map((product) => (
+                  <article className="ticket-shop-product" key={product.id}>
+                    <div className="ticket-shop-product__copy">
+                      <h2>{product.name}</h2>
+                      <p>{product.description}</p>
+                      {product.id === "block" ? (
+                        <p className="ticket-shop-block-note" id="ticket-shop-block-note">
+                          <strong>¡Importante!</strong> Antes de generar tu orden de pago, verifica que el bloque corresponda a la presentación que quieres ver.
+                        </p>
+                      ) : null}
+                      <div className="ticket-shop-product__price">
+                        <strong>{formatCurrency(product.price)}</strong>
+                        {product.regularPrice ? <span>Normal {formatCurrency(product.regularPrice)}</span> : null}
+                        {product.priceNote ? <small>{product.priceNote}</small> : null}
                       </div>
-                    )}
-
-                    <div className="ticket-shop-stepper" aria-label={`Cantidad de ${product.name}`}>
-                      <button disabled={salesClosed} onClick={() => updateDraftQuantity(product.id, -1)} type="button">
-                        <Minus aria-hidden="true" size={16} />
-                      </button>
-                      <strong>{draftQuantities[product.id] ?? 1}</strong>
-                      <button disabled={salesClosed} onClick={() => updateDraftQuantity(product.id, 1)} type="button">
-                        <Plus aria-hidden="true" size={16} />
-                      </button>
                     </div>
 
-                    <button className="ticket-shop-add" disabled={salesClosed} onClick={() => addTicket(product)} type="button">
-                      {salesClosed ? "Venta cerrada" : "Agregar"}
-                      {salesClosed ? <Ticket aria-hidden="true" size={18} /> : <ShoppingCart aria-hidden="true" size={18} />}
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </section>
+                    <div className="ticket-shop-product__controls">
+                      {product.options ? (
+                        <label>
+                          <span>{product.selectionLabel}</span>
+                          <select
+                            aria-describedby={product.id === "block" ? "ticket-shop-block-note" : undefined}
+                            disabled={salesClosed || isCreatingOrder}
+                            onChange={(event) => setSelectedOptions((current) => ({ ...current, [product.id]: event.target.value }))}
+                            value={selectedOptions[product.id] ?? ""}
+                          >
+                            <option value="" disabled>{product.selectionLabel}</option>
+                            {product.options.map((option) => (
+                              <option key={option.id} value={option.id}>
+                                {[option.label, option.detail].filter(Boolean).join(" · ")}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <div className="ticket-shop-product__included">
+                          <PackageCheck aria-hidden="true" size={18} />
+                          <span>Incluye todos los bloques del evento.</span>
+                        </div>
+                      )}
 
+                      <div className="ticket-shop-stepper" aria-label={`Cantidad de ${product.name}`}>
+                        <button aria-label={`Restar un ${product.name}`} disabled={salesClosed || isCreatingOrder} onClick={() => updateDraftQuantity(product.id, -1)} type="button">
+                          <Minus aria-hidden="true" size={16} />
+                        </button>
+                        <strong>{draftQuantities[product.id] ?? 1}</strong>
+                        <button aria-label={`Sumar un ${product.name}`} disabled={salesClosed || isCreatingOrder} onClick={() => updateDraftQuantity(product.id, 1)} type="button">
+                          <Plus aria-hidden="true" size={16} />
+                        </button>
+                      </div>
+
+                      <button
+                        aria-label={`Agregar ${product.name} al carrito`}
+                        className="ticket-shop-add"
+                        disabled={salesClosed || isCreatingOrder || Boolean(product.options && !getOption(product, selectedOptions[product.id]))}
+                        onClick={() => addTicket(product)}
+                        type="button"
+                      >
+                        {salesClosed ? "Venta cerrada" : "Agregar"}
+                        {salesClosed ? <Ticket aria-hidden="true" size={18} /> : <ShoppingCart aria-hidden="true" size={18} />}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            ) : null}
+            {openEvents.length ? (
+              <div className="ticket-shop-how__grid">
+                {boxOfficeSteps.map((step) => {
+                  const StepIcon = step.icon;
+
+                  return (
+                    <article key={step.title}>
+                      <StepIcon aria-hidden="true" size={24} />
+                      <strong>{step.title}</strong>
+                      {step.bullets ? (
+                        <ul>
+                          {step.bullets.map((bullet) => (
+                            <li key={bullet}>{bullet}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span>{step.text}</span>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
           <button
             className={`ticket-shop-cart-backdrop${isCartOpen ? " is-open" : ""}`}
             aria-label="Cerrar carrito"
+            tabIndex={-1}
             onClick={() => setIsCartOpen(false)}
             type="button"
           />
 
           <aside
             aria-label="Carrito y checkout"
-            aria-modal="true"
+            aria-modal={isCartOpen}
+            inert={!isCartOpen}
             className={`ticket-shop-checkout${isCartOpen ? " is-open" : ""}`}
             id="ticket-shop-checkout"
             role="dialog"
@@ -1982,7 +1877,7 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
             <header className="ticket-shop-drawer-header">
               <div>
                 <ShoppingCart aria-hidden="true" size={24} />
-                <span>Carrito</span>
+                <span>Carrito · {selectedEvent?.eventName}</span>
                 <strong>{ticketCount} {ticketCount === 1 ? "boleto" : "boletos"}</strong>
               </div>
               <button onClick={() => setIsCartOpen(false)} type="button">
@@ -2078,13 +1973,10 @@ function TicketShopPage({ salesClosed }: { salesClosed: boolean }) {
                 </div>
               </label>
               {buyerError ? <p role="alert">{buyerError}</p> : null}
-              {!isBuyerConfirmed ? (
-                <button disabled={ticketCount === 0 || isCreatingOrder} type="submit">
-                  {isCreatingOrder ? "Generando orden..." : "Continuar a checkout"} <ArrowRight aria-hidden="true" size={18} />
-                </button>
-              ) : null}
+              <button disabled={!selectedEvent || salesClosed || ticketCount === 0 || isCreatingOrder} type="submit">
+                {isCreatingOrder ? "Generando orden..." : "Generar orden de pago"} <ArrowRight aria-hidden="true" size={18} />
+              </button>
             </form>
-            {isBuyerConfirmed && shopOrder ? renderTransferCheckout() : null}
           </aside>
         </div>
 

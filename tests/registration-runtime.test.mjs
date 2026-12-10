@@ -8,6 +8,7 @@ import test from 'node:test';
 import worker from '../worker/index.js';
 import { prepareRegistrationSchema } from '../scripts/lib/registration-schema.mjs';
 import ticketEvent from '../shared/ticket-event.json' with { type: 'json' };
+import { getTicketEvent } from '../shared/ticket-sale-events.js';
 
 const scannerAccessIds = ['bloque-1', 'bloque-2-3', 'bloque-4a', 'bloque-4b', 'bloque-5', 'bloque-6', 'bloque-7'];
 
@@ -651,9 +652,9 @@ test('photo/video folder configuration cannot change the existing music upload d
   assert.doesNotMatch(JSON.stringify(json), /private-drive-|fixture-private-music-file|drive\.google\.com/);
 });
 
-async function createPaidTicketOrder(f, admin, items) {
+async function createPaidTicketOrder(f, admin, items, eventId = ticketEvent.eventId) {
   const { json: { order } } = await f.request('/shop/order', { method: 'POST', status: 201,
-    body: { curp: curpA, buyerName: 'Titular de boletos', buyerEmail: 'boletos@example.test', ...phone, items } });
+    body: { eventId, curp: curpA, buyerName: 'Titular de boletos', buyerEmail: 'boletos@example.test', ...phone, items } });
   await f.request('/shop/order/proof', { method: 'POST', status: 201,
     body: { orderId: order.id, accessToken: order.accessToken, ...proof } });
   const { json: { order: paid } } = await f.request('/admin/inscription-order/status', {
@@ -1440,7 +1441,7 @@ const singlePassCutoff = Date.parse('2026-10-21T00:00:00-06:00');
 const ticketSalesCutoff = Date.parse(ticketEvent.salesEndsAt);
 
 function singlePassBuyer(curp = curpA, quantity = 1, productId = 'block') {
-  return { curp, buyerName: 'Compradora preventa', buyerEmail: 'preventa@example.test', ...phone,
+  return { eventId: ticketEvent.eventId, curp, buyerName: 'Compradora preventa', buyerEmail: 'preventa@example.test', ...phone,
     items: [{ productId, optionId: 'bloque-6', quantity }] };
 }
 
@@ -1450,6 +1451,188 @@ async function singlePassAdmin(f, suffix = 'presale-admin') {
   f.db.sqlite.prepare("UPDATE registration_sessions SET expires_at = '2099-01-01 00:00:00'").run();
   return admin;
 }
+
+test('public ticket checkout requires an explicit edition and a valid Single Pass block', async t => {
+  const f = await fixture(t);
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-10T12:00:00-06:00'));
+  const buyer = singlePassBuyer();
+  for (const [eventId, code] of [[undefined, 'shop_ticket_event_required'], ['cdmx-2026', 'shop_ticket_event_invalid']]) {
+    const { json } = await f.request('/shop/order', { method: 'POST', status: 400,
+      body: { ...buyer, eventId, items: [{ productId: 'full', eventId: 'cdmx-2027', quantity: 1 }] } });
+    assert.equal(json.error.code, code);
+  }
+
+  for (const eventId of ['orizaba-2027', 'cdmx-2027']) {
+    for (const [optionId, code] of [['', 'shop_ticket_block_required'], ['bloque-99', 'shop_ticket_block_invalid']]) {
+      const { json } = await f.request('/shop/order', { method: 'POST', status: 400,
+        body: { ...buyer, eventId, items: [{ productId: 'block', optionId, quantity: 1 }] } });
+      assert.equal(json.error.code, code);
+    }
+    const { json } = await f.request('/shop/order', { method: 'POST', status: 400,
+      body: { ...buyer, eventId, items: [{ productId: 'day', optionId: 'domingo-15', quantity: 1 }] } });
+    assert.equal(json.error.code, 'shop_ticket_day_invalid', 'a day from the archived catalog cannot be sold for 2027');
+  }
+
+  const { json: archived } = await f.request('/shop/order', { method: 'POST', status: 403, body: buyer });
+  assert.equal(archived.error.code, 'ticket_sales_closed');
+  assert.equal(f.db.sqlite.prepare('SELECT COUNT(*) AS n FROM registration_shop_orders').get().n, 0);
+});
+
+test('one buyer can hold separate Orizaba and CDMX checkouts, receipts and admissions', async t => {
+  const f = await fixture(t);
+  const admin = await seedAcademy(f, 'multi-ticket', { role: 'admin' });
+  t.mock.method(Date, 'now', () => Date.parse('2027-02-01T12:00:00-06:00'));
+  const events = [
+    { eventId: 'orizaba-2027', venue: 'veracruz', singlePrice: 300 },
+    { eventId: 'cdmx-2027', venue: 'cdmx-2027', singlePrice: 200 },
+  ];
+  const orders = [];
+  for (const { eventId, venue, singlePrice } of events) {
+    const { json: { order } } = await f.request('/shop/order', { method: 'POST', status: 201, body: {
+      ...singlePassBuyer(), eventId, items: [
+        { productId: 'block', optionId: 'bloque-2', quantity: 1, unitPrice: 1 },
+        { productId: 'full', quantity: 1 },
+      ],
+    } });
+    assert.equal(order.eventId, eventId);
+    assert.equal(order.venue, venue);
+    assert.equal(order.amount, singlePrice + 600);
+    assert.deepEqual(order.lineItems.map(line => line.eventId), [eventId, eventId]);
+    assert.equal(order.lineItems[0].optionLabel, 'Bloque 2');
+    orders.push(order);
+  }
+  assert.notEqual(orders[0].id, orders[1].id);
+
+  for (const order of orders) {
+    const otherEvent = events.find(event => event.eventId !== order.eventId).eventId;
+    await f.request('/shop/order/proof', { method: 'POST', status: 201,
+      body: { orderId: order.id, accessToken: order.accessToken, ...proof } });
+    await f.request('/admin/inscription-order/status', { method: 'POST', cookie: admin.cookie,
+      body: { id: order.id, orderType: 'shop', status: 'paid', paidAmount: order.amount } });
+    const { json: { order: receipt } } = await f.request('/shop/order/lookup', { method: 'POST',
+      body: { orderId: order.id, accessToken: order.accessToken } });
+    assert.equal(receipt.eventId, order.eventId);
+    assert.equal(receipt.tickets.length, 2);
+    const rows = f.db.sqlite.prepare('SELECT event_id FROM registration_event_tickets WHERE source_order_id = ?').all(order.id);
+    assert.deepEqual(rows.map(row => row.event_id), [order.eventId, order.eventId]);
+
+    const scan = (eventId, blockId) => f.request('/admin/ticket/scan', { method: 'POST', cookie: admin.cookie,
+      body: { eventId, blockId, qrPayload: receipt.tickets[0].qrPayload } });
+    assert.equal((await scan(otherEvent, 'bloque-2')).json.reason, 'wrong_event');
+    assert.equal((await scan(order.eventId, 'bloque-1')).json.reason, 'wrong_block');
+    const { json: admitted } = await scan(order.eventId, 'bloque-2');
+    assert.equal(admitted.admitted, true);
+    assert.equal(admitted.attendance.eventId, order.eventId);
+    assert.equal(admitted.attendance.uniqueAdmissions, 1);
+    const { json: { sales } } = await f.request(`/admin/ticket-sales-summary?eventId=${order.eventId}`, { cookie: admin.cookie });
+    assert.equal(sales.uniqueTickets, 2);
+    assert.equal(sales.blocks.find(block => block.id === 'bloque-2').total, 2);
+  }
+});
+
+test('two buyers purchasing for the same participant keep independent checkouts and receipts', async t => {
+  const f = await fixture(t);
+  const academy = await seedAcademy(f, 'family-academy');
+  const admin = await seedAcademy(f, 'family-admin', { role: 'admin' });
+  const { participant } = await createDance(f, academy, curpA, 'veracruz');
+  t.mock.method(Date, 'now', () => Date.parse('2027-01-01T12:00:00-06:00'));
+  const buy = async (buyerName, quantity, previous = {}) => {
+    const { json: { order } } = await f.request('/shop/order', { method: 'POST', status: 201, body: {
+      ...singlePassBuyer(curpA, quantity), eventId: 'orizaba-2027', buyerName, ...previous,
+    } });
+    return order;
+  };
+  const first = await buy('Compradora Uno', 1);
+  const second = await buy('Comprador Dos', 2);
+  assert.notEqual(first.id, second.id);
+  assert.notEqual(first.accessToken, second.accessToken);
+  const updated = await buy('Comprador Dos', 3, { orderId: second.id, accessToken: second.accessToken });
+  assert.equal(updated.id, second.id);
+  assert.equal(updated.amount, 600);
+
+  const lookup = async (order) => (await f.request('/shop/order/lookup', { method: 'POST',
+    body: { orderId: order.id, accessToken: order.accessToken } })).json.order;
+  const original = await lookup(first);
+  assert.equal(original.amount, 200);
+  assert.equal(original.participantName, 'Compradora Uno');
+  await f.request('/shop/order/proof', { method: 'POST', status: 201,
+    body: { orderId: first.id, accessToken: first.accessToken, ...proof } });
+  await f.request('/admin/inscription-order/status', { method: 'POST', cookie: admin.cookie,
+    body: { id: first.id, orderType: 'shop', status: 'paid', paidAmount: first.amount } });
+  const receipt = await lookup(first);
+  assert.equal(receipt.academyId, null);
+  assert.equal(receipt.academyName, '');
+  assert.equal(receipt.tickets[0].holderName, 'Compradora Uno');
+  assert.equal(receipt.participantName, 'Compradora Uno');
+  assert.equal((await lookup(updated)).tickets.length, 0);
+  const linked = f.db.sqlite.prepare('SELECT academy_id, participant_name FROM registration_shop_orders WHERE id = ?').get(first.id);
+  assert.equal(linked.academy_id, academy.academyId);
+  assert.equal(linked.participant_name, participant.fullName);
+});
+
+test('Day Pass checkouts cover only the confirmed competition blocks for each venue and date', async t => {
+  const schedules = [
+    ['orizaba-2027', [
+      ['2027-03-06', [1]],
+      ['2027-03-07', [2, 3, 4, 5, 6, 7]],
+    ]],
+    ['cdmx-2027', [
+      ['2027-04-17', [1, 2, 3]],
+      ['2027-04-18', [4, 5, 6, 7]],
+    ]],
+  ];
+  for (const [eventId, dates] of schedules) {
+    await t.test(eventId, async t => {
+      const catalog = getTicketEvent(eventId);
+      assert.deepEqual(catalog.days.map(day => day.date), dates.map(([date]) => date));
+      const f = await fixture(t);
+      const admin = await seedAcademy(f, 'day-pass-admin', { role: 'admin' });
+      t.mock.method(Date, 'now', () => Date.parse('2027-02-01T18:00:00Z'));
+      for (const [date, blocks] of dates) {
+        const day = catalog.days.find(day => day.date === date);
+        const allowed = blocks.map(number => `bloque-${number}`);
+        assert.deepEqual(day.blockIds, allowed);
+        assert.deepEqual(catalog.blocks.filter(block => block.date === date).map(block => block.id), allowed);
+        const order = await createPaidTicketOrder(f, admin, [{ productId: 'day', optionId: day.id, quantity: 1 }], eventId);
+        assert.equal(order.amount, 450);
+        assert.equal(order.lineItems[0].optionLabel, day.label);
+        const scan = (blockId) => f.request('/admin/ticket/scan', { method: 'POST', cookie: admin.cookie,
+          body: { eventId, blockId, qrPayload: order.tickets[0].qrPayload } });
+        const wrong = catalog.blocks.find(block => !allowed.includes(block.id));
+        assert.equal((await scan(wrong.id)).json.reason, 'wrong_day');
+        assert.equal((await scan(allowed[0])).json.admitted, true);
+        const admission = f.db.sqlite.prepare(
+          'SELECT day_id, coverage_json FROM registration_ticket_admissions WHERE ticket_id = ?',
+        ).get(order.tickets[0].id);
+        assert.equal(admission.day_id, day.id);
+        assert.deepEqual(JSON.parse(admission.coverage_json), allowed);
+      }
+    });
+  }
+});
+
+test('Orizaba closing does not stop CDMX checkout or proof uploads', async t => {
+  const f = await fixture(t);
+  let now = Date.parse('2027-03-01T12:00:00-06:00');
+  t.mock.method(Date, 'now', () => now);
+  const buy = (eventId, status) => f.request('/shop/order', { method: 'POST', status,
+    body: { ...singlePassBuyer(), eventId } });
+  const { json: { order } } = await buy('orizaba-2027', 201);
+  now = Date.parse('2027-03-09T12:00:00-06:00');
+  const { json: closure } = await buy('orizaba-2027', 403);
+  assert.equal(closure.error.code, 'ticket_sales_closed');
+  const { json: closedProof } = await f.request('/shop/order/proof', { method: 'POST', status: 403,
+    body: { orderId: order.id, accessToken: order.accessToken, ...proof } });
+  assert.equal(closedProof.error.code, 'ticket_sales_closed');
+  const { json: { order: previous } } = await f.request('/shop/order/lookup', { method: 'POST',
+    body: { orderId: order.id, accessToken: order.accessToken } });
+  assert.equal(previous.eventId, 'orizaba-2027');
+
+  const { json: { order: active } } = await buy('cdmx-2027', 201);
+  const { json } = await f.request('/shop/order/proof', { method: 'POST', status: 201,
+    body: { orderId: active.id, accessToken: active.accessToken, ...proof } });
+  assert.equal(json.order.status, 'payment_reported');
+});
 
 test('future Single Pass orders refresh at their own cutoff without changing Edomex history', async t => {
   const f = await fixture(t);
@@ -1462,6 +1645,7 @@ test('future Single Pass orders refresh at their own cutoff without changing Edo
     const lines = JSON.stringify([{
       amount: unitPrice,
       eventId,
+      itemType: 'ticket',
       optionId: 'bloque-1',
       productId: 'block',
       quantity: 1,
@@ -1506,15 +1690,14 @@ test('future Single Pass orders refresh at their own cutoff without changing Edo
     VALUES ('future-proof', 'single-pass-orizaba', 'pago.png', 'image/png', 3,
       'data:image/png;base64,AQID', '2027-01-21 06:00:00', '2027-01-21 06:00:00')`).run();
   f.db.sqlite.prepare("UPDATE registration_shop_orders SET status = 'payment_reported' WHERE id = 'single-pass-orizaba'").run();
-  const { json: blockedApproval } = await f.request('/admin/inscription-order/status', {
-    method: 'POST', cookie: admin.cookie, status: 409,
+  const { json: approval } = await f.request('/admin/inscription-order/status', {
+    method: 'POST', cookie: admin.cookie,
     body: { id: 'single-pass-orizaba', orderType: 'shop', status: 'paid', paidAmount: 300 },
   });
-  assert.equal(blockedApproval.error.code, 'ticket_event_not_available');
-  assert.equal(f.db.sqlite.prepare('SELECT status FROM registration_shop_orders WHERE id = ?').get('single-pass-orizaba').status,
-    'payment_reported');
-  assert.equal(f.db.sqlite.prepare('SELECT COUNT(*) AS total FROM registration_event_tickets WHERE source_order_id = ?')
-    .get('single-pass-orizaba').total, 0);
+  assert.equal(approval.order.status, 'paid');
+  assert.equal(approval.order.tickets.length, 1);
+  assert.equal(f.db.sqlite.prepare('SELECT event_id FROM registration_event_tickets WHERE source_order_id = ?')
+    .get('single-pass-orizaba').event_id, 'orizaba-2027');
 });
 
 test('ticket sales close at exactly 4 pm CDMX while earlier unpaid orders remain lookup-only', async t => {
@@ -1932,7 +2115,7 @@ test('inscription and shop payments keep proof, approval, ticket creation and to
   assert.equal(ownOrders.orders[0].id, order.id);
   assert.equal(ownOrders.orders[0].status, 'paid');
   const { json: { order: shop } } = await f.request('/shop/order', { method: 'POST', status: 201,
-    body: { curp: curpA, buyerName: 'Comprador', buyerEmail: 'comprador@example.test', ...phone,
+    body: { eventId: ticketEvent.eventId, curp: curpA, buyerName: 'Comprador', buyerEmail: 'comprador@example.test', ...phone,
       items: [{ productId: 'ticket-full-pass', quantity: 2 }] } });
   assert.equal(shop.amount, 1200);
   assert.ok(shop.accessToken);
@@ -2197,17 +2380,20 @@ test('historical sales use the saved event catalog and the 500 capacity fallback
   assert.deepEqual(sales.blocks, historical.blocks.map(block => ({ ...block, total: 2, single: 0, day: 1, full: 1 })));
 });
 
-test('Day purchases require a canonical day and discard forged labels and event IDs', async t => {
+test('Day purchases require a canonical day, reject conflicting events and discard forged labels', async t => {
   const f = await fixture(t);
-  const buyer = { curp: curpA, buyerName: 'Titular', buyerEmail: 'day@example.test', ...phone };
+  const buyer = { eventId: ticketEvent.eventId, curp: curpA, buyerName: 'Titular', buyerEmail: 'day@example.test', ...phone };
   for (const productId of ['day', 'ticket-day-pass']) {
     for (const [optionId, code] of [[undefined, 'shop_ticket_day_required'], ['lunes-16', 'shop_ticket_day_invalid']]) {
       const { json } = await f.request('/shop/order', { method: 'POST', status: 400, body: { ...buyer, items: [{ productId, optionId }] } });
       assert.equal(json.error.code, code);
     }
   }
+  const { json: conflict } = await f.request('/shop/order', { method: 'POST', status: 400,
+    body: { ...buyer, items: [{ productId: 'day', optionId: 'domingo-15', eventId: 'cdmx-2027' }] } });
+  assert.equal(conflict.error.code, 'shop_multiple_events');
   const { json: { order } } = await f.request('/shop/order', { method: 'POST', status: 201,
-    body: { ...buyer, items: [{ productId: 'day', optionId: 'domingo-15', optionLabel: 'Todos los días', eventId: 'forged-event' }] } });
+    body: { ...buyer, items: [{ productId: 'day', optionId: 'domingo-15', optionLabel: 'Todos los días' }] } });
   assert.equal(order.lineItems[0].optionLabel, ticketEvent.days.find(day => day.id === 'domingo-15').label);
   assert.equal(order.lineItems[0].eventId, ticketEvent.eventId);
 });
@@ -2430,12 +2616,13 @@ test('attendance history survives corrected order lines, order deletion and reop
   const { json: historical } = await f.request('/admin/attendance?eventId=historic-event', { cookie: admin.cookie });
   assert.equal(historical.attendance.eventName, 'Evento histórico');
   assert.deepEqual(historical.attendance.blocks, [{ ...oldMetadata.blocks[0], total: 1, single: 0, day: 0, full: 1 }]);
-  assert.equal(historical.attendance.events.length, 2);
+  assert.deepEqual(historical.attendance.events.map(event => event.id).sort(),
+    [ticketEvent.eventId, 'orizaba-2027', 'cdmx-2027', oldMetadata.eventId].sort());
 });
 
 test('ticket cart requires a canonical block and replaces client supplied block labels', async t => {
   const f = await fixture(t);
-  const buyer = { curp: curpA, buyerName: 'Titular', buyerEmail: 'bloques@example.test', ...phone };
+  const buyer = { eventId: ticketEvent.eventId, curp: curpA, buyerName: 'Titular', buyerEmail: 'bloques@example.test', ...phone };
   for (const productId of ['block', 'ticket-block']) {
     for (const [optionId, code] of [[undefined, 'shop_ticket_block_required'], ['bloque-99', 'shop_ticket_block_invalid']]) {
       const { json } = await f.request('/shop/order', { method: 'POST', status: 400,
@@ -2854,7 +3041,7 @@ test('ticket shop orders can be created before participant registration and link
   const admin = await seedAcademy(f, 'future-ticket-admin', { role: 'admin' });
 
   const { json: { order } } = await f.request('/shop/order', { method: 'POST', status: 201,
-    body: { curp: curpB, buyerName: 'Compradora anticipada', buyerEmail: 'anticipada@example.test', ...phone,
+    body: { eventId: ticketEvent.eventId, curp: curpB, buyerName: 'Compradora anticipada', buyerEmail: 'anticipada@example.test', ...phone,
       items: [{ productId: 'ticket-day-pass', quantity: 2, optionId: 'domingo-15' }] } });
 
   assert.equal(order.amount, 900);
@@ -3043,7 +3230,7 @@ test('prepared fixtures return identical JSON with the previous Worker', {
   const { dance } = await createDance(f, academy);
   await f.request('/inscription/order', { method: 'POST', status: 201, cookie: academy.cookie, body: { curp: curpA, ...phone } });
   const { json: { order: shop } } = await f.request('/shop/order', { method: 'POST', status: 201,
-    body: { curp: curpA, buyerName: 'Comprador', buyerEmail: 'comparacion@example.test', ...phone,
+    body: { eventId: ticketEvent.eventId, curp: curpA, buyerName: 'Comprador', buyerEmail: 'comparacion@example.test', ...phone,
       items: [{ productId: 'ticket-full-pass', quantity: 1 }] } });
   await f.request('/music', { method: 'POST', cookie: academy.cookie, body: { danceId: dance.id, fileName: 'vuelo.mp3',
     contentType: 'audio/mpeg', dataUrl: 'data:audio/mpeg;base64,AQID', fileSize: 3, durationSeconds: 180 } });

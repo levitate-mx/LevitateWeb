@@ -1,3 +1,4 @@
+import { getTicketEvent, ticketSaleEvents } from "../shared/ticket-sale-events.js";
 import ticketEvent from "../shared/ticket-event.json" with { type: "json" };
 import { accessSessions, getAccessCoverage, getAccessSessionsForEvent } from "./ticket-access.js";
 
@@ -85,17 +86,20 @@ export async function getTicketAttendance(db, eventId = ticketEvent.eventId) {
   const snapshot = await db.prepare(current ? currentAttendanceSql : historicalAttendanceSql)
     .bind(...(current ? [eventId, eventId, JSON.stringify(mapping), eventId] : [eventId, eventId])).first();
   const stored = snapshot?.event_json ? JSON.parse(snapshot.event_json) : null;
-  if (!stored && !current) {
+  const configured = getTicketEvent(eventId);
+  if (!stored && !configured) {
     const error = new Error("No se encontró el evento solicitado.");
     error.code = "attendance_event_not_found";
     error.statusCode = 404;
     throw error;
   }
-  const metadata = stored ? JSON.parse(stored.metadata_json) : ticketEvent;
+  const metadata = stored ? JSON.parse(stored.metadata_json) : configured;
   const byBlock = new Map(JSON.parse(snapshot?.totals_json || "[]").map((row) => [row.block_id, row]));
   const events = JSON.parse(snapshot?.events_json || "[]");
-  if (!events.some((event) => event.id === ticketEvent.eventId)) {
-    events.unshift({ id: ticketEvent.eventId, name: ticketEvent.eventName });
+  for (const catalog of [ticketEvent, ...ticketSaleEvents]) {
+    if (!events.some((event) => event.id === catalog.eventId)) {
+      events.push({ id: catalog.eventId, name: catalog.eventName });
+    }
   }
   return {
     eventId,

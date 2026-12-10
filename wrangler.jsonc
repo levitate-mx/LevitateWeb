@@ -68,7 +68,7 @@
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "TICKET_SALES_PAUSED": "true",
+    "TICKET_SALES_PAUSED": "false",
     "REGISTRATION_PAUSED_VENUES": "edomex",
     "REGISTRATION_ACQUISITIONS_CLOSED_VENUES": "edomex",
     "PARTICIPANT_REGISTRATION_EVENT_IDS": "edomex-2026-otono,orizaba-2027,cdmx-2027",
