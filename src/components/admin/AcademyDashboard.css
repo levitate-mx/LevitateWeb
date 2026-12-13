@@ -1,0 +1,295 @@
+.levitate-admin-shell .levitate-admin-workspace,
+.levitate-admin-shell .levitate-admin-workspace__content,
+.levitate-admin-shell .levitate-admin-home,
+.levitate-admin-shell .levitate-admin-lookup-panel {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.levitate-admin-home .levitate-admin-home__intro {
+  padding-top: 0;
+  gap: 12px;
+}
+
+.levitate-admin-home .levitate-admin-home__intro h1 {
+  max-width: 100%;
+  font-size: clamp(2rem, 3.5vw, 3.5rem);
+  overflow-wrap: anywhere;
+}
+
+.academy-venues {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-panel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.academy-venues__heading {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.14rem;
+  font-weight: 740;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.academy-venues__choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.academy-venues__choices button {
+  display: grid;
+  position: relative;
+  align-content: start;
+  align-items: center;
+  justify-items: start;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: var(--admin-surface);
+  box-shadow: var(--admin-soft-shadow);
+  color: var(--admin-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms, background 160ms;
+}
+
+.academy-venues__choices button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.academy-venues__choices button:hover,
+.academy-venues__choices button:focus-visible {
+  border-color: var(--admin-pink);
+}
+
+.academy-venues__choices button[aria-pressed="true"] {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+  color: white;
+}
+
+.academy-venues__choices svg {
+  color: #ff82b9;
+}
+
+.academy-venues__choices strong {
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.academy-venues__choices span {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.academy-venues__date {
+  opacity: 0.8;
+}
+
+.academy-venues__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  font-weight: 680;
+}
+
+.academy-venues__status::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #39b398;
+  content: "";
+}
+
+.academy-venues__status.is-closed::before {
+  background: var(--admin-pink);
+}
+
+.academy-venues__totals {
+  width: 100%;
+  padding-top: 14px;
+  border-top: 1px solid rgb(128 128 128 / 32%);
+  font-weight: 650;
+}
+
+.academy-venues.is-compact .academy-venues__choices button {
+  padding: 13px 18px;
+  border-radius: 10px;
+}
+
+.academy-venues.is-compact strong {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-panel__heading .levitate-admin-save {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-lookup-table--participants {
+  --admin-lookup-columns: minmax(124px, 1fr) minmax(165px, 1fr) minmax(96px, 0.62fr) minmax(54px, 0.35fr) minmax(108px, 0.58fr);
+}
+
+.levitate-admin-lookup-panel .levitate-admin-lookup-table--choreographers.is-event {
+  --admin-lookup-columns: 1.5fr 1fr 0.6fr 1fr;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-lookup-table--dances {
+  --admin-lookup-columns: minmax(114px, 1.2fr) minmax(141px, 1fr) minmax(86px, 0.8fr) minmax(76px, 0.7fr) minmax(68px, 0.7fr) minmax(131px, 1.4fr) 81px;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-lookup-table--dances,
+.levitate-admin-lookup-table--dances .levitate-admin-lookup-table__row {
+  column-gap: 12px;
+}
+
+.levitate-admin-lookup-panel [role="columnheader"] {
+  letter-spacing: 0.09em;
+  color: var(--admin-muted);
+}
+
+.levitate-admin-lookup-panel .levitate-admin-empty-state {
+  grid-column: 1 / -1;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-payment-badge {
+  color: #9d2257;
+}
+
+.levitate-admin-lookup-panel .levitate-admin-payment-badge.is-paid {
+  color: #22655e;
+}
+
+@media (max-width: 680px) {
+  .academy-venues__choices {
+    gap: 10px;
+  }
+
+  .academy-venues:not(.is-compact) .academy-venues__choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .academy-venues:not(.is-compact) .academy-venues__choices button {
+    padding: 15px 17px;
+    gap: 5px 12px;
+    grid-template-columns: auto 1fr;
+  }
+
+  .academy-venues:not(.is-compact) .academy-venues__choices svg {
+    position: absolute;
+    right: 15px;
+    top: 16px;
+  }
+
+  .academy-venues__choices .academy-venues__status {
+    grid-area: 1 / 2;
+    margin: 0 26px 0 0;
+    font-size: 0.78rem;
+  }
+
+  .academy-venues__choices .academy-venues__totals {
+    margin-top: 4px;
+    padding-top: 9px;
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-tabs {
+    gap: 6px;
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-tabs button {
+    padding: 0 9px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .levitate-admin-lookup-panel .levitate-admin-lookup-table {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-table > [role="columnheader"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-table__row {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 18px 0;
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-table__row > [role="cell"]:first-child {
+    padding-right: 44px;
+    font-size: 1.1rem;
+    color: var(--admin-ink);
+  }
+
+  .levitate-admin-lookup-panel [role="cell"][data-label] {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    gap: 8px;
+  }
+
+  .levitate-admin-lookup-panel [role="cell"][data-label]::before {
+    color: var(--admin-muted);
+    content: attr(data-label);
+  }
+
+  .levitate-admin-lookup-panel .levitate-admin-lookup-table__actions {
+    position: absolute;
+    top: 12px;
+    right: 0;
+  }
+}
+
+.academy-directory-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.academy-directory-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  border-radius: 99px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.academy-directory-actions button:is(:hover, :focus-visible) {
+  background: var(--admin-ink);
+  color: white;
+}

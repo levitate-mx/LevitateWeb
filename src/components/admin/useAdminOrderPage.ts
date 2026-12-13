@@ -38,6 +38,12 @@ export function useAdminOrderPage<T extends AdminOrderRecord>({ enabled, filters
   }, []);
 
   useEffect(() => {
+    needsTotals.current = true;
+    countSnapshot.current = null;
+    setUpdatedAt("");
+  }, [filters.eventId, filters.totalsPurchaseType]);
+
+  useEffect(() => {
     if (!enabled) {
       countSnapshot.current = null;
       needsTotals.current = true;
@@ -51,6 +57,8 @@ export function useAdminOrderPage<T extends AdminOrderRecord>({ enabled, filters
       venue: currentFilters.venue, purchaseType: currentFilters.purchaseType,
       page: String(page), pageSize: String(position.pageSize), includeTotals: needsTotals.current ? "1" : "0",
       includeCount: countSnapshot.current?.filterKey === filterKey ? "0" : "1" });
+    if (currentFilters.eventId) params.set("eventId", currentFilters.eventId);
+    if (currentFilters.totalsPurchaseType) params.set("totalsPurchaseType", currentFilters.totalsPurchaseType);
     setIsLoading(true);
     setError("");
     void request(`/api/registration/admin/payment-orders?${params}`, { signal: controller.signal }).then((payload) => {

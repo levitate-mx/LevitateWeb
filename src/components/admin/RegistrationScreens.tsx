@@ -58,6 +58,14 @@ import {
 } from "../../utils/releveHotPresale";
 import QRCode from "qrcode";
 import { useRegistrationPolicy } from "../../data/registrationPolicy";
+import {
+  academyRegistrationVenues,
+  getAcademyEventRecords,
+  getAcademyPaymentLabel,
+  getAcademyRegistrationOptions,
+  type AcademyVenue,
+} from "./academyRegistration";
+import "./AcademyDashboard.css";
 import { prepareBrowserDownload, startBrowserDownload } from "../../utils/browserDownload";
 import { createMultiImagePdfBlob } from "./adminPdf";
 import {
@@ -106,15 +114,17 @@ import { JudgingScoresPanel } from "./JudgingScoresPanel";
 import { ReleveVotingPreview } from "./ReleveVotingPreview";
 import { MediaDriveConnectionPanel } from "./MediaDriveConnectionPanel";
 import { AcademyJudgingSheetsPanel } from "./AcademyJudgingSheetsPanel";
+import { AdminEventPicker, adminEventFromLocation, adminEvents } from "./AdminEventPicker";
+import { belongsToAdminEvent, getAdminEventRecords } from "./adminEventRecords";
 import { adminSectionPaths, getAdminSectionFromPath, type AdminSection } from "./adminNavigation";
 import { RegistrationApiError, requestRegistrationApi } from "./registrationApi";
 import { getRegistrationHomePath } from "./registrationAccess";
 import type { RegistrationRole } from "./registrationAccess";
 
-type AdminScreenId = "home" | "choreographers" | "participants" | "dance" | "releve" | "music" | "feedback" | "payments";
+type AdminScreenId = "home" | "directory" | "choreographers" | "participants" | "dance" | "releve" | "music" | "feedback" | "payments";
 type AdminLookupTab = "participants" | "choreographers" | "dances";
 type RegistrationAdminDashboardSection = AdminSection;
-type RegistrationDashboardDateRangeId = "today" | "last_7_days" | "last_30_days" | "current_event" | "custom" | "season";
+type RegistrationDashboardDateRangeId = "today" | "last_7_days" | "last_30_days" | "custom" | "season";
 type RegistrationDashboardVenueMetric = "participants" | "choreographies" | "confirmed_registrations" | "revenue" | "tickets";
 type RegistrationDashboardAlertSeverity = "critical" | "important" | "info";
 type RegistrationAcademyDirectoryStatus = "active" | "incomplete" | "inactive" | "archived";
@@ -424,6 +434,7 @@ type RegistrationInscriptionLineItem = {
 };
 
 type RegistrationInscriptionOrder = {
+  eventId?: string;
   orderType?: "registration" | "shop";
   id: string;
   accessToken?: string | null;
@@ -464,6 +475,7 @@ type RegistrationInscriptionOrder = {
 type RegistrationReleveOrder = RegistrationInscriptionOrder & { danceId: string };
 
 type RegistrationInscriptionLookup = {
+  eventId: string;
   acquisitionClosed?: boolean;
   curp: string;
   participantName: string;
@@ -716,6 +728,7 @@ type RegistrationAcademyDirectorySummary = {
 
 const adminMenuItems: AdminNavItem[] = [
   { label: "Inicio", icon: Home, screen: "home" },
+  { label: "Directorio", icon: Users, screen: "directory" },
   { label: "Registrar coreógrafos", icon: UserRoundPlus, screen: "choreographers" },
   { label: "Registrar participante", icon: GraduationCap, screen: "participants" },
   { label: "Registrar coreografía", icon: Music2, screen: "dance" },
@@ -732,6 +745,8 @@ const adminLookupTabs: Array<{ id: AdminLookupTab; label: string }> = [
   { id: "dances", label: "Coreografías" },
 ];
 
+const directorySections: AdminSection[] = ["academies", "registrations", "choreographers", "communications"];
+
 const registrationAdminDashboardNavItems: RegistrationAdminDashboardNavItem[] = [
   { group: "Espacio de trabajo", label: "Inicio", icon: LayoutDashboard, section: "dashboard" },
   { group: "Espacio de trabajo", label: "Seguimiento", icon: ClipboardList, section: "followup", badgeKey: "payments" },
@@ -741,6 +756,7 @@ const registrationAdminDashboardNavItems: RegistrationAdminDashboardNavItem[] = 
   { group: "Directorio", label: "Coreógrafos", icon: UserRoundPlus, section: "choreographers" },
   { group: "Directorio", label: "Coreografías", icon: Music2, section: "choreographies" },
   { group: "Operación", label: "Pagos", icon: CreditCard, section: "payments" },
+  { group: "Operación", label: "Tienda", icon: ShoppingBag, section: "shop" },
   { group: "Operación", label: "Boletos", icon: Ticket, section: "tickets" },
   { group: "Operación", label: "Workshops", icon: GraduationCap, section: "workshops" },
   { group: "Operación", label: "Foto y video", icon: Camera, section: "media" },
@@ -857,38 +873,39 @@ const releveDefaultAerialLevel = "nudo";
 
 const venueOptions: FieldOption[] = [
   { value: "edomex", label: "Otoño 2026 - Estado de México" },
-  { value: "veracruz", label: "Orizaba - 6 y 7 de marzo de 2027" },
-  { value: "cdmx-2027", label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027" },
+  ...academyRegistrationVenues,
 ];
 
 const venueLabelOptions: FieldOption[] = [
   ...venueOptions,
-  { value: "cdmx", label: "CDMX - 29 /31 mayo 2026" },
+  { value: "cdmx", label: "CDMX · 29 al 31 de mayo de 2026" },
   { value: "puebla", label: "Puebla - 7 junio 2026" },
 ];
 
-const venueEventDates: Record<string, string> = {
-  edomex: "2026-11-13",
-  veracruz: "2027-03-06",
-  cdmx: "2026-05-29",
-  "cdmx-2027": "2027-04-16",
-};
+const venueEventDates: Record<string, string> = Object.fromEntries(
+  adminEvents.map((venue) => [venue.value, venue.startDate]),
+);
 
-const registrationEventIdsByVenue: Record<string, string> = {
-  edomex: "edomex-2026-otono",
-  veracruz: "orizaba-2027",
-  cdmx: "cdmx-2026",
-  "cdmx-2027": "cdmx-2027",
-};
+function useAcademyRegistration() {
+  const { policy } = useRegistrationPolicy();
+  const [selectedVenue, setSelectedVenue] = useState(academyRegistrationVenues[0].value);
+  const options = getAcademyRegistrationOptions(policy).map((venue) => ({
+    ...venue,
+    label: venue.disabled ? venue.label : venue.city,
+  }));
+  const selected = options.find((option) => option.value === selectedVenue) ?? options[0];
+  const notice = selected.disabled ? selected.label : "";
+  const readOnly = policy.acquisitionsClosedVenues.includes(selected.value);
+  return { options, selected, selectedVenue: selected.value, setSelectedVenue, notice, readOnly };
+}
 
-const defaultParticipantRegistrationEventId = "orizaba-2027";
+type AcademyRegistration = ReturnType<typeof useAcademyRegistration>;
 
 const registrationDashboardDateRangeOptions: Array<{ label: string; value: RegistrationDashboardDateRangeId }> = [
   { value: "season", label: "Toda la temporada" },
   { value: "today", label: "Hoy" },
   { value: "last_7_days", label: "Últimos 7 días" },
   { value: "last_30_days", label: "Últimos 30 días" },
-  { value: "current_event", label: "Evento actual" },
   { value: "custom", label: "Rango personalizado" },
 ];
 
@@ -1338,7 +1355,7 @@ function getDivisionFromAge(age: number) {
   return "senior";
 }
 
-function getParticipantClassificationForVenue(participant: RegistrationParticipant, venue: string) {
+function getParticipantClassificationForVenue<T extends RegistrationParticipant>(participant: T, venue: string) {
   const eventDate = venueEventDates[venue];
   const age = participant.birthDate && eventDate
     ? calculateAgeAtDate(participant.birthDate, eventDate)
@@ -1765,20 +1782,16 @@ function getAdminPaymentStatusLabel(status: RegistrationInscriptionOrderStatus) 
   return labels[status];
 }
 
-function isParticipantInscriptionPaid(participant: RegistrationParticipant, inscriptionOrders: RegistrationInscriptionOrder[]) {
-  const participantCurp = normalizeCurpInput(participant.curp);
-
-  return inscriptionOrders.some((order) => getAdminOrderType(order) === "registration" && normalizeCurpInput(order.curp) === participantCurp && order.status === "paid");
-}
-
-function getParticipantRegistrationOrders(participant: RegistrationParticipant, orders: RegistrationInscriptionOrder[]) {
+function getParticipantRegistrationOrders(participant: RegistrationParticipant & { academyId?: string }, orders: RegistrationInscriptionOrder[]) {
   const participantCurp = normalizeCurpInput(participant.curp);
 
   if (!participantCurp) {
     return [];
   }
 
-  return orders.filter((order) => getAdminOrderType(order) === "registration" && normalizeCurpInput(order.curp) === participantCurp);
+  return orders.filter((order) => getAdminOrderType(order) === "registration"
+    && (!participant.academyId || participant.academyId === order.academyId)
+    && normalizeCurpInput(order.curp) === participantCurp);
 }
 
 function getParticipantPaymentStatus(participant: RegistrationParticipant, orders: RegistrationInscriptionOrder[]): RegistrationParticipantPaymentStatus {
@@ -2135,7 +2148,7 @@ function buildRegistrationAcademyDirectorySummary({
   };
 }
 
-function downloadRegistrationAcademiesDirectoryCsv(summaries: RegistrationAcademyDirectorySummary[]) {
+function downloadRegistrationAcademiesDirectoryCsv(summaries: RegistrationAcademyDirectorySummary[], eventId: string) {
   const headers = [
     "Academia",
     "Contacto",
@@ -2176,7 +2189,7 @@ function downloadRegistrationAcademiesDirectoryCsv(summaries: RegistrationAcadem
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-academias-directorio.csv";
+  link.download = `levitate-academias-directorio-${eventId}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -2242,7 +2255,7 @@ function getParticipantCurrentRegistrationOrders(participant: RegistrationPartic
   return currentOrders.length > 0 ? currentOrders : participantOrders;
 }
 
-function getParticipantTicketOrders(participant: RegistrationParticipant, orders: RegistrationInscriptionOrder[]) {
+function getParticipantTicketOrders(participant: RegistrationParticipant & { academyId?: string }, orders: RegistrationInscriptionOrder[]) {
   const participantCurp = normalizeCurpInput(participant.curp);
 
   if (!participantCurp) {
@@ -2252,6 +2265,7 @@ function getParticipantTicketOrders(participant: RegistrationParticipant, orders
   return orders.filter(
     (order) =>
       getAdminOrderType(order) === "shop" &&
+      (!participant.academyId || participant.academyId === order.academyId) &&
       normalizeCurpInput(order.curp) === participantCurp &&
       getOrderRequestedTicketCount(order) > 0,
   );
@@ -2863,6 +2877,7 @@ function getAdminOrderMessageTemplates(order: RegistrationInscriptionOrder) {
 function getAcademyPendingSources(summary: RegistrationAcademyDirectorySummary): AcademyPendingSources {
   return {
     academy: summary.academy,
+    selectedVenue: summary.academy.eventVenues.length === 1 ? summary.academy.eventVenues[0] : undefined,
     participants: summary.participants,
     dances: summary.choreographies.map((dance) => ({
       id: dance.id, academyId: summary.academy.id, title: dance.title,
@@ -3022,7 +3037,7 @@ function getTicketDashboardRows(orders: RegistrationInscriptionOrder[]) {
     }
 
     const normalizedCurp = order.curp.trim().toUpperCase();
-    const rowKey = normalizedCurp || order.participantName.trim().toLowerCase() || order.id;
+    const rowKey = JSON.stringify([order.eventId || order.venue, order.academyId, normalizedCurp || order.participantName.trim().toLowerCase() || order.id]);
     const reference = getRegistrationInscriptionPaymentReference(order);
     const updatedAt = order.updatedAt || order.createdAt;
     const existingRow =
@@ -3171,17 +3186,6 @@ function getDashboardDateInputValue(date: Date) {
   return getMexicoCityDateInputValue(date);
 }
 
-function getDashboardCurrentEventVenue(now = new Date()) {
-  const eventEntries = Object.entries(venueEventDates)
-    .map(([venue, rawDate]) => ({ date: parseDashboardInputDate(rawDate), venue }))
-    .filter((entry): entry is { date: Date; venue: string } => Boolean(entry.date))
-    .sort((left, right) => left.date.getTime() - right.date.getTime());
-  const today = getDashboardStartOfDay(now);
-  const upcomingEvent = eventEntries.find((entry) => entry.date.getTime() >= today.getTime());
-
-  return upcomingEvent?.venue ?? eventEntries[eventEntries.length - 1]?.venue ?? venueOptions[0]?.value;
-}
-
 function formatDashboardDateLabel(date: Date) {
   return formatMexicoCityDate(date, { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -3212,18 +3216,6 @@ function getDashboardDateWindow(
       id: rangeId,
       label: `${formatDashboardDateLabel(start)} - ${formatDashboardDateLabel(end)}`,
       start,
-    };
-  }
-
-  if (rangeId === "current_event") {
-    const currentEventVenue = getDashboardCurrentEventVenue(today);
-
-    return {
-      currentEventVenue,
-      end: null,
-      id: rangeId,
-      label: `Evento actual: ${getVenueLabel(currentEventVenue)}`,
-      start: null,
     };
   }
 
@@ -5050,7 +5042,7 @@ function createUtf8EncodedBlob(contents: string, type: string) {
   return new Blob(["\uFEFF", contents], { type });
 }
 
-function downloadRegistrationOrdersCsv(orders: RegistrationInscriptionOrder[]) {
+function downloadRegistrationOrdersCsv(orders: RegistrationInscriptionOrder[], eventId: string, shop: boolean) {
   const headers = [
     "Tipo",
     "Referencia",
@@ -5097,12 +5089,12 @@ function downloadRegistrationOrdersCsv(orders: RegistrationInscriptionOrder[]) {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-inscripciones-pagos.csv";
+  link.download = `levitate-${shop ? "tienda" : "pagos"}-${eventId}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
 
-function downloadTicketDashboardCsv(rows: TicketDashboardRow[]) {
+function downloadTicketDashboardCsv(rows: TicketDashboardRow[], eventId: string) {
   const headers = [
     "Alumno",
     "CURP",
@@ -5143,12 +5135,12 @@ function downloadTicketDashboardCsv(rows: TicketDashboardRow[]) {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-boletos-por-nino.csv";
+  link.download = `levitate-boletos-por-nino-${eventId}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
 
-function downloadMediaOrdersCsv(orders: RegistrationInscriptionOrder[], dances: RegistrationDance[]) {
+function downloadMediaOrdersCsv(orders: RegistrationInscriptionOrder[], dances: RegistrationDance[], eventId: string) {
   const headers = [
     "Referencia",
     "Comprador",
@@ -5191,7 +5183,7 @@ function downloadMediaOrdersCsv(orders: RegistrationInscriptionOrder[], dances: 
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-foto-video.csv";
+  link.download = `levitate-foto-video-${eventId}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -5361,7 +5353,7 @@ function downloadRegistrationDashboardCsv({
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-panel-general-resumen.csv";
+  link.download = `levitate-resumen-${venueFilter}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -5426,7 +5418,7 @@ function getProgramMusicDurationLabel(row: ProgramRow) {
   return formatMusicDuration(row.musicDurationSeconds).padStart(5, "0");
 }
 
-async function downloadProgramXls(blocks: ProgramBlock[]) {
+async function downloadProgramXls(blocks: ProgramBlock[], eventId?: string) {
   const programRows = blocks.flatMap(block => block.rows);
   if (!programRows.length || programRows.length > 600 || new Set(programRows.map(row => row.danceId)).size !== programRows.length) {
     throw new Error("Selecciona un programa válido de hasta 600 coreografías para descargarlo.");
@@ -5441,7 +5433,7 @@ async function downloadProgramXls(blocks: ProgramBlock[]) {
     method: "POST", body: JSON.stringify({ action: "judging.program.issue", links: requested }),
   });
   const expectedIds = new Set(programRows.map(row => row.danceId));
-  if (!issued || typeof issued !== "object" || typeof issued.registrationEventId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(issued.registrationEventId)
+  if (!issued || typeof issued !== "object" || (eventId && issued.registrationEventId !== eventId) || typeof issued.registrationEventId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(issued.registrationEventId)
     || typeof issued.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(issued.token)
     || !Array.isArray(issued.links) || issued.links.length !== requested.length) {
     throw new Error("No se pudo verificar la vinculación del programa. Vuelve a intentar la descarga.");
@@ -5485,7 +5477,7 @@ async function downloadProgramXls(blocks: ProgramBlock[]) {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "levitate-programa.xls";
+  link.download = eventId ? `levitate-programa-${eventId}.xls` : "levitate-programa.xls";
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -6599,7 +6591,6 @@ function RegistrationAdminFollowup({
   onNavigate,
   onOpenWorkItem,
   onRefresh,
-  onVenueFilterChange,
   orders,
   participants,
   programDances,
@@ -6620,7 +6611,6 @@ function RegistrationAdminFollowup({
   onNavigate: (target: RegistrationDashboardTarget) => void;
   onOpenWorkItem: (target: AdminWorkQueueTarget) => void;
   onRefresh: () => void;
-  onVenueFilterChange: (value: string) => void;
   orders: RegistrationInscriptionOrder[];
   participants: RegistrationAdminParticipant[];
   programDances: RegistrationDance[];
@@ -6740,19 +6730,6 @@ function RegistrationAdminFollowup({
               </label>
             </>
           ) : null}
-          <label>
-            <MapPin aria-hidden="true" size={17} />
-            <span>Sede</span>
-            <select onChange={(event) => onVenueFilterChange(event.target.value)} value={venueFilter}>
-              <option value="all">Todas</option>
-              {venueLabelOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" size={15} />
-          </label>
           <button className="registration-dashboard-icon-button" onClick={onRefresh} type="button">
             <RefreshCw aria-hidden="true" size={17} />
             Actualizar
@@ -6771,20 +6748,6 @@ function RegistrationAdminFollowup({
           {effectiveVenueFilter !== "all" ? ` · Viendo: ${getVenueLabel(effectiveVenueFilter)}` : ""}
         </span>
         <small>Actualizado: {lastUpdatedLabel}</small>
-        {effectiveVenueFilter !== "all" ? (
-          <button
-            onClick={() => {
-              onVenueFilterChange("all");
-
-              if (dateWindow.currentEventVenue) {
-                onDateRangeChange("season");
-              }
-            }}
-            type="button"
-          >
-            Quitar filtro
-          </button>
-        ) : null}
       </div>
 
       {isDashboardLoading && !hasAnyDashboardData ? (
@@ -7776,7 +7739,6 @@ function RegistrationAdminChoreographiesPanel({
   const [query, setQuery] = useState("");
   const [academyFilter, setAcademyFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
-  const [venueFilter, setVenueFilter] = useState("all");
   const academyOptions = useMemo(() => {
     const academyMap = new Map<string, string>();
 
@@ -7802,13 +7764,6 @@ function RegistrationAdminChoreographiesPanel({
       }))
       .sort((left, right) => left.label.localeCompare(right.label, "es"));
   }, [dances]);
-  const venueOptions = useMemo(() => {
-    const venueKeys = dances.map((dance) => dance.venue).filter(Boolean);
-
-    return Array.from(new Set(venueKeys))
-      .map((venue) => ({ label: getVenueLabel(venue), value: venue }))
-      .sort((left, right) => left.label.localeCompare(right.label, "es"));
-  }, [dances]);
   const filteredDances = useMemo(() => {
     const normalizedQuery = normalizeDirectoryText(query);
 
@@ -7819,7 +7774,6 @@ function RegistrationAdminChoreographiesPanel({
         const divisionLabel = getProgramDivisionLabel(getDanceProgramDivision(dance));
         const matchesAcademy = academyFilter === "all" || dance.academyId === academyFilter;
         const matchesGenre = genreFilter === "all" || dance.genre === genreFilter;
-        const matchesVenue = venueFilter === "all" || dance.venue === venueFilter;
         const matchesQuery =
           !normalizedQuery ||
           [
@@ -7838,7 +7792,7 @@ function RegistrationAdminChoreographiesPanel({
             .join(" ")
             .includes(normalizedQuery);
 
-        return matchesAcademy && matchesGenre && matchesVenue && matchesQuery;
+        return matchesAcademy && matchesGenre && matchesQuery;
       })
       .sort(
         (left, right) =>
@@ -7846,9 +7800,9 @@ function RegistrationAdminChoreographiesPanel({
           (left.academyName ?? "").localeCompare(right.academyName ?? "", "es") ||
           left.title.localeCompare(right.title, "es"),
       );
-  }, [academyFilter, dances, focusedDanceId, genreFilter, query, venueFilter]);
+  }, [academyFilter, dances, focusedDanceId, genreFilter, query]);
 
-  const pagination = useAdminPagination(filteredDances, JSON.stringify([query, academyFilter, genreFilter, venueFilter, focusedDanceId]));
+  const pagination = useAdminPagination(filteredDances, JSON.stringify([query, academyFilter, genreFilter, focusedDanceId]));
 
   return (
     <section className="registration-choreographies-panel" aria-label="Coreografías registradas">
@@ -7858,7 +7812,7 @@ function RegistrationAdminChoreographiesPanel({
           <button onClick={onClearFocusedDance} type="button">Ver todas las coreografías</button>
         </div>
       ) : null}
-      {!focusedDanceId ? <section className="registration-admin-filters registration-admin-filters--choreographies" aria-label="Filtros de coreografías">
+      {!focusedDanceId ? <section className="registration-admin-filters admin-event-filters registration-admin-filters--choreographies" aria-label="Filtros de coreografías">
         <label className="registration-admin-search">
           <Search aria-hidden="true" size={17} />
           <input
@@ -7885,18 +7839,6 @@ function RegistrationAdminChoreographiesPanel({
           <select onChange={(event) => setGenreFilter(event.target.value)} value={genreFilter}>
             <option value="all">Todas</option>
             {danceGenres.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" size={16} />
-        </label>
-        <label>
-          <span>Sede</span>
-          <select onChange={(event) => setVenueFilter(event.target.value)} value={venueFilter}>
-            <option value="all">Todas</option>
-            {venueOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -8480,45 +8422,29 @@ function RegistrationParticipantQuickPanel({
 }
 
 function ParticipantRegistrationPanel({
+  registration,
   isAcademyInternational,
   onParticipantCreated,
 }: {
+  registration: AcademyRegistration;
   isAcademyInternational: boolean;
   onParticipantCreated: (participant: RegistrationParticipant) => void;
 }) {
-  const eventDate = venueEventDates.veracruz;
+  // Participants are shared across venues. Each choreography recalculates their division.
+  const reference = registration.selected;
   const isInternational = isAcademyInternational;
   const [curp, setCurp] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [ageValue, setAgeValue] = useState("");
-  const [division, setDivision] = useState("baby");
+  const age = calculateAgeAtDate(birthDate, reference.startDate);
+  const division = age === null ? "baby" : getDivisionFromAge(age);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const documentFieldLabel = isInternational ? "Número de Documento" : "CURP";
 
-  const clearAutoFields = () => {
-    setBirthDate("");
-    setAgeValue("");
-    setDivision("baby");
-  };
-
-  const updateAgeAndDivision = (nextBirthDate: string) => {
-    const nextAge = calculateAgeAtDate(nextBirthDate, eventDate);
-
-    if (nextAge == null) {
-      setAgeValue("");
-      setDivision("baby");
-      return;
-    }
-
-    setAgeValue(String(nextAge));
-    setDivision(getDivisionFromAge(nextAge));
-  };
-
   useEffect(() => {
     setCurp("");
-    clearAutoFields();
+    setBirthDate("");
   }, [isInternational]);
 
   const handleCurpChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -8530,34 +8456,11 @@ function ParticipantRegistrationPanel({
       return;
     }
 
-    if (nextCurp.length !== 18) {
-      clearAutoFields();
-      return;
-    }
-
-    const nextBirthDate = getBirthDateFromCurp(nextCurp, eventDate);
-
-    if (!nextBirthDate) {
-      clearAutoFields();
+    const nextBirthDate = getBirthDateFromCurp(nextCurp, reference.startDate);
+    setBirthDate(nextBirthDate);
+    if (nextCurp.length === 18 && !nextBirthDate) {
       setErrorMessage("No pudimos leer la fecha de nacimiento. Revisa la CURP.");
-      return;
     }
-
-    setBirthDate(nextBirthDate);
-    updateAgeAndDivision(nextBirthDate);
-  };
-
-  const handleBirthDateChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextBirthDate = event.target.value;
-    setBirthDate(nextBirthDate);
-
-    if (!nextBirthDate) {
-      setAgeValue("");
-      setDivision("baby");
-      return;
-    }
-
-    updateAgeAndDivision(nextBirthDate);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -8577,7 +8480,7 @@ function ParticipantRegistrationPanel({
           birthDate: getFormValue(formData, "birthDate"),
           age: getFormValue(formData, "age"),
           division: getFormValue(formData, "division"),
-          eventId: defaultParticipantRegistrationEventId,
+          eventId: reference.eventId,
           shirtSize: getFormValue(formData, "shirtSize"),
           isInternational,
         }),
@@ -8587,8 +8490,8 @@ function ParticipantRegistrationPanel({
       onParticipantCreated(response.participant);
       form.reset();
       setCurp("");
-      clearAutoFields();
-      setStatusMessage("Participante guardado en la base.");
+      setBirthDate("");
+      setStatusMessage("Participante guardado. Ya puedes elegirlo en cualquier sede.");
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "No se pudo guardar el participante."));
     } finally {
@@ -8597,7 +8500,7 @@ function ParticipantRegistrationPanel({
   };
 
   return (
-    <AdminPanel title="Registro de nuevo participante" eyebrow="Inscripciones">
+    <AdminPanel title="Registro de nuevo participante" eyebrow="Directorio de la academia">
       <form className="levitate-admin-form" onSubmit={handleSubmit}>
         <AdminField icon={Users} label="Nombre del participante">
           <input name="fullName" required type="text" />
@@ -8617,17 +8520,17 @@ function ParticipantRegistrationPanel({
           <input
             aria-readonly={!isInternational}
             name="birthDate"
-            onChange={handleBirthDateChange}
+            onChange={(event) => setBirthDate(event.target.value)}
             readOnly={!isInternational}
             required
             type="date"
             value={birthDate}
           />
         </AdminField>
-        <AdminField icon={BadgeCheck} label="Edad">
-          <input aria-readonly="true" min={0} name="age" readOnly required type="number" value={ageValue} />
+        <AdminField icon={BadgeCheck} label={`Edad en ${reference.city}`}>
+          <input aria-readonly="true" min={0} name="age" readOnly required type="number" value={age ?? ""} />
         </AdminField>
-        <AdminField icon={GraduationCap} label="División">
+        <AdminField icon={GraduationCap} label={`División en ${reference.city}`} helper="La división se calcula para cada sede. Solo necesitas registrar al participante una vez.">
           <input name="division" type="hidden" value={division} />
           <AdminSelect
             disabled
@@ -8687,7 +8590,7 @@ function ChoreographerRegistrationPanel({
 
       onChoreographerCreated(response.choreographer);
       form.reset();
-      setStatusMessage("Coreógrafo guardado en la base.");
+      setStatusMessage("Coreógrafo guardado. Ya puedes elegirlo en cualquier sede.");
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "No se pudo guardar el coreógrafo."));
     } finally {
@@ -8696,7 +8599,7 @@ function ChoreographerRegistrationPanel({
   };
 
   return (
-    <AdminPanel title="Registro de nuevo coreógrafo" eyebrow="Academias">
+    <AdminPanel title="Registro de nuevo coreógrafo" eyebrow="Directorio de la academia">
       <form className="levitate-admin-form levitate-admin-form--compact" onSubmit={handleSubmit}>
         <AdminField icon={Users} label="Nombre del coreógrafo">
           <input name="fullName" required type="text" />
@@ -8723,30 +8626,17 @@ function ChoreographerRegistrationPanel({
 }
 
 function ReleveRegistrationPanel({
+  registration,
   choreographers,
   dances,
   onDanceCreated,
 }: {
+  registration: AcademyRegistration;
   choreographers: RegistrationChoreographer[];
   dances: RegistrationDance[];
   onDanceCreated: (dance: RegistrationDance) => void;
 }) {
-  const { policy, isVenueAcquisitionClosed, isVenuePaused } = useRegistrationPolicy();
-  const [selectedVenue, setSelectedVenue] = useState("");
-  const registrationVenueOptions = venueOptions.map((option) => {
-    const acquisitionClosed = isVenueAcquisitionClosed(option.value);
-    const registrationPaused = isVenuePaused(option.value);
-
-    return {
-      ...option,
-      disabled: acquisitionClosed || registrationPaused,
-      label: acquisitionClosed
-        ? `${option.label} · Inscripciones cerradas`
-        : registrationPaused
-          ? `${option.label} · Nuevas coreografías cerradas`
-          : option.label,
-    };
-  });
+  const { options, selected, selectedVenue, setSelectedVenue, notice } = registration;
   const [selectedChoreographerIds, setSelectedChoreographerIds] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState("");
   const [selectedSubgenre, setSelectedSubgenre] = useState("");
@@ -8761,9 +8651,7 @@ function ReleveRegistrationPanel({
     ? `Preventa ${relevePresaleCost} hasta el 10 de enero de 2027, inclusive (CDMX). Desde el 11 de enero: ${releveRegularCost}.`
     : selectedVenue === "cdmx-2027"
       ? `Preventa ${relevePresaleCost} hasta el 10 de marzo de 2027, inclusive (CDMX). Desde el 11 de marzo: ${releveRegularCost}.`
-      : selectedVenue === "edomex"
-        ? `Preventa ${relevePresaleCost} hasta el 25 de octubre de 2026, inclusive (CDMX). Desde el 26 de octubre: ${releveRegularCost}.`
-        : "Selecciona la sede para consultar la vigencia de preventa.";
+      : "Selecciona la sede para consultar la vigencia de preventa.";
   const choreographerItems = choreographers.map((choreographer) => ({
     id: choreographer.id,
     fullName: choreographer.fullName,
@@ -8772,14 +8660,7 @@ function ReleveRegistrationPanel({
     choreographers.length > 0 && selectedChoreographerIds.length !== 1
       ? "Selecciona un solo maestro para la coreografía Relevé."
       : "";
-  const cannotSave =
-    isSaving ||
-    choreographers.length === 0 ||
-    isVenueAcquisitionClosed(selectedVenue) ||
-    isVenuePaused(selectedVenue);
-  const registrationClosureMessage = policy.acquisitionsClosedVenues.length > 0
-    ? policy.acquisitionsMessage
-    : (policy.pausedVenues.length > 0 || policy.temporaryOpeningActive ? policy.message : "");
+  const cannotSave = isSaving || !selected || selected.disabled || choreographers.length === 0;
 
   const handleGenreChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const nextGenre = event.target.value;
@@ -8798,15 +8679,8 @@ function ReleveRegistrationPanel({
     setStatusMessage("");
     setErrorMessage("");
 
-    const venue = getFormValue(formData, "venue");
-
-    if (isVenueAcquisitionClosed(venue)) {
-      setErrorMessage(policy.acquisitionsMessage);
-      return;
-    }
-
-    if (isVenuePaused(venue)) {
-      setErrorMessage(policy.message);
+    if (!selected || selected.disabled) {
+      setErrorMessage(notice || "Selecciona una sede abierta.");
       return;
     }
 
@@ -8830,8 +8704,8 @@ function ReleveRegistrationPanel({
           subgenreDetail: shouldShowOpenOtherApparatus ? getFormValue(formData, "subgenreDetail") : "",
           category: releveDefaultCategory,
           level: selectedGenre === "aereo" ? releveDefaultAerialLevel : null,
-          venue,
-          eventId: registrationEventIdsByVenue[venue],
+          venue: selected.value,
+          eventId: selected.eventId,
           choreographerIds: selectedChoreographerIds,
           participantIds: [],
           isReleve: true,
@@ -8841,13 +8715,12 @@ function ReleveRegistrationPanel({
 
       onDanceCreated(response.dance);
       form.reset();
-      setSelectedVenue("");
       setSelectedGenre("");
       setSelectedSubgenre("");
       setOpenOtherApparatus("");
       setSelectedChoreographerIds([]);
       setHasAttemptedSubmit(false);
-      setStatusMessage("Inscripción Relevé guardada. También aparecerá en Subir música.");
+      setStatusMessage(`Inscripción Relevé guardada en ${selected.city}. También aparecerá en Subir música.`);
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "No se pudo guardar la inscripción Relevé."));
     } finally {
@@ -8857,8 +8730,8 @@ function ReleveRegistrationPanel({
 
   return (
     <div className="levitate-admin-releve-page">
-      <AdminPanel className="levitate-admin-panel--releve" title="Inscripción Relevé" eyebrow="Premio Relevé">
-        <AdminStatusMessage message={registrationClosureMessage} />
+      <AdminPanel className="levitate-admin-panel--releve" title="Inscripción Relevé" eyebrow={selected ? `${selected.city} · ${selected.dates}` : "Premio Relevé"}>
+        <AdminStatusMessage message={notice} tone="warning" />
         <form className="levitate-admin-form levitate-admin-form--releve" onSubmit={handleSubmit}>
           <div className="levitate-admin-releve-intro">
             <article>
@@ -8887,7 +8760,18 @@ function ReleveRegistrationPanel({
             <input name="title" required type="text" />
           </AdminField>
           <AdminField icon={MapPin} label="Sede de competencia">
-            <AdminSelect id="releve-venue" name="venue" onChange={(event) => setSelectedVenue(event.target.value)} options={registrationVenueOptions} placeholder="Selecciona una sede" value={selectedVenue} />
+            <AdminSelect
+              id="releve-venue"
+              name="venue"
+              onChange={(event) => {
+                setSelectedVenue(event.target.value);
+                setStatusMessage("");
+                setErrorMessage("");
+              }}
+              options={options}
+              placeholder="Selecciona una sede"
+              value={selectedVenue}
+            />
           </AdminField>
           <AdminField icon={Trophy} label="Modalidad">
             <AdminSelect
@@ -8952,12 +8836,12 @@ function ReleveRegistrationPanel({
           </div>
         </form>
       </AdminPanel>
-    <RelevePaymentsPanel dances={dances} />
+      <RelevePaymentsPanel key={selected.eventId} eventId={selected.eventId} dances={dances} />
     </div>
   );
 }
 
-function RelevePaymentsPanel({ dances }: { dances: RegistrationDance[] }) {
+function RelevePaymentsPanel({ eventId, dances }: { eventId: string; dances: RegistrationDance[] }) {
   const [orders, setOrders] = useState<RegistrationReleveOrder[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -8969,14 +8853,16 @@ function RelevePaymentsPanel({ dances }: { dances: RegistrationDance[] }) {
     try {
       const payload = await requestRegistrationApi<{ orders: RegistrationReleveOrder[] }>("/api/registration/releve/orders", {
         method: "POST",
+        body: JSON.stringify({ eventId }),
       });
-      setOrders(payload.orders);
+      const ids = new Set(releveDanceIds.split("|"));
+      setOrders(payload.orders.filter((order) => ids.has(order.danceId)));
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "No se pudieron cargar los pagos Relevé."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [eventId, releveDanceIds]);
 
   useEffect(() => {
     if (releveDanceIds) void loadOrders();
@@ -9100,30 +8986,17 @@ function RelevePaymentCard({ order, onOrderUpdated }: {
 }
 
 function DanceRegistrationPanel({
+  registration,
   choreographers,
   participants,
   onDanceCreated,
 }: {
+  registration: AcademyRegistration;
   choreographers: RegistrationChoreographer[];
   participants: RegistrationParticipant[];
   onDanceCreated: (dance: RegistrationDance) => void;
 }) {
-  const { policy, isVenueAcquisitionClosed, isVenuePaused } = useRegistrationPolicy();
-  const [selectedVenue, setSelectedVenue] = useState("");
-  const registrationVenueOptions = venueOptions.map((option) => {
-    const acquisitionClosed = isVenueAcquisitionClosed(option.value);
-    const registrationPaused = isVenuePaused(option.value);
-
-    return {
-      ...option,
-      disabled: acquisitionClosed || registrationPaused,
-      label: acquisitionClosed
-        ? `${option.label} · Inscripciones cerradas`
-        : registrationPaused
-          ? `${option.label} · Nuevas coreografías cerradas`
-          : option.label,
-    };
-  });
+  const { options, selected, selectedVenue, setSelectedVenue, notice } = registration;
   const [selectedChoreographerIds, setSelectedChoreographerIds] = useState<string[]>([]);
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState("");
@@ -9160,15 +9033,7 @@ function DanceRegistrationPanel({
   const participantSelectionMessage =
     participantRequirementMessage ||
     (participants.length > 0 && selectedParticipantIds.length === 0 ? "Selecciona al menos un participante." : "");
-  const cannotSave =
-    isSaving ||
-    isVenueAcquisitionClosed(selectedVenue) ||
-    isVenuePaused(selectedVenue) ||
-    choreographers.length === 0 ||
-    participants.length === 0;
-  const registrationClosureMessage = policy.acquisitionsClosedVenues.length > 0
-    ? policy.acquisitionsMessage
-    : (policy.pausedVenues.length > 0 || policy.temporaryOpeningActive ? policy.message : "");
+  const cannotSave = isSaving || !selected || selected.disabled || choreographers.length === 0 || participants.length === 0;
 
   const handleGenreChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const nextGenre = event.target.value;
@@ -9188,15 +9053,8 @@ function DanceRegistrationPanel({
     setStatusMessage("");
     setErrorMessage("");
 
-    const venue = getFormValue(formData, "venue");
-
-    if (isVenueAcquisitionClosed(venue)) {
-      setErrorMessage(policy.acquisitionsMessage);
-      return;
-    }
-
-    if (isVenuePaused(venue)) {
-      setErrorMessage(policy.message);
+    if (!selected || selected.disabled) {
+      setErrorMessage(notice || "Selecciona una sede abierta.");
       return;
     }
 
@@ -9220,8 +9078,8 @@ function DanceRegistrationPanel({
           subgenreDetail: shouldShowOpenOtherApparatus ? getFormValue(formData, "subgenreDetail") : "",
           category: getFormValue(formData, "category"),
           level: shouldShowLevel ? getFormValue(formData, "level") : null,
-          venue,
-          eventId: registrationEventIdsByVenue[venue],
+          venue: selected.value,
+          eventId: selected.eventId,
           choreographerIds: selectedChoreographerIds,
           participantIds: selectedParticipantIds,
         }),
@@ -9230,7 +9088,6 @@ function DanceRegistrationPanel({
 
       onDanceCreated(response.dance);
       form.reset();
-      setSelectedVenue("");
       setSelectedGenre("");
       setSelectedSubgenre("");
       setOpenOtherApparatus("");
@@ -9238,7 +9095,7 @@ function DanceRegistrationPanel({
       setSelectedChoreographerIds([]);
       setSelectedParticipantIds([]);
       setHasAttemptedSubmit(false);
-      setStatusMessage("Coreografía guardada en la base.");
+      setStatusMessage(`Coreografía registrada en ${selected.city}.`);
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "No se pudo guardar la coreografía."));
     } finally {
@@ -9247,14 +9104,25 @@ function DanceRegistrationPanel({
   };
 
   return (
-    <AdminPanel className="levitate-admin-panel--dance" title="Registro de nueva coreografía" eyebrow="Competencia">
-      <AdminStatusMessage message={registrationClosureMessage} />
+    <AdminPanel className="levitate-admin-panel--dance" title="Registro de nueva coreografía" eyebrow={selected ? `${selected.city} · ${selected.dates}` : "Competencia"}>
+      <AdminStatusMessage message={notice} tone="warning" />
       <form className="levitate-admin-form levitate-admin-form--dance" onSubmit={handleSubmit}>
         <AdminField className="levitate-admin-field--wide" icon={Music2} label="Nombre de la coreografía">
           <input name="title" required type="text" />
         </AdminField>
         <AdminField icon={MapPin} label="Sede de competencia">
-          <AdminSelect id="dance-venue" name="venue" onChange={(event) => setSelectedVenue(event.target.value)} options={registrationVenueOptions} placeholder="Selecciona una sede" value={selectedVenue} />
+          <AdminSelect
+            id="dance-venue"
+            name="venue"
+            onChange={(event) => {
+              setSelectedVenue(event.target.value);
+              setStatusMessage("");
+              setErrorMessage("");
+            }}
+            options={options}
+            placeholder="Selecciona una sede"
+            value={selectedVenue}
+          />
         </AdminField>
         <AdminField icon={Music2} label="Género de coreografía">
           <AdminSelect
@@ -9358,38 +9226,32 @@ function DanceRegistrationPanel({
 function ProgramPanel({
   academyName = "",
   dances,
+  eventId,
   emptyMessage = "Todavía no hay coreografías para armar el programa.",
   isLoading = false,
   onDanceDeleted,
 }: {
   academyName?: string;
   dances: RegistrationDance[];
+  eventId: string;
   emptyMessage?: string;
   isLoading?: boolean;
   onDanceDeleted?: (row: ProgramRow) => void;
 }) {
-  const [venueFilter, setVenueFilter] = useState("all");
   const [genreFilter, setGenreFilter] = useState("all");
   const [expandedBlocks, setExpandedBlocks] = useState<Set<string>>(() => new Set());
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const availableVenues = useMemo(
-    () => Array.from(new Set([
-      ...dances.map((dance) => dance.venue),
-      ...(venueFilter === "all" ? [] : [venueFilter]),
-    ])).sort((left, right) => getVenueLabel(left).localeCompare(getVenueLabel(right), "es")),
-    [dances, venueFilter],
-  );
   const allProgramRows = useMemo(() => buildProgramRows(dances, academyName), [academyName, dances]);
   const programRows = useMemo(
-    () => allProgramRows.filter((row) => (venueFilter === "all" || row.venue === venueFilter) && (genreFilter === "all" || row.genre === genreFilter)),
-    [allProgramRows, genreFilter, venueFilter],
+    () => allProgramRows.filter((row) => genreFilter === "all" || row.genre === genreFilter),
+    [allProgramRows, genreFilter],
   );
   const programBlocks = useMemo(() => buildProgramBlocks(programRows), [programRows]);
   const totalRows = programRows.length;
   const assignedBlockCount = programBlocks.filter((block) => block.id !== "99").length;
   const hasDeleteAction = Boolean(onDanceDeleted);
-  const hasFilters = venueFilter !== "all" || genreFilter !== "all";
+  const hasFilters = genreFilter !== "all";
   const allBlocksExpanded = programBlocks.length > 0 && programBlocks.every((block) => expandedBlocks.has(block.id));
   const anyBlockExpanded = programBlocks.some((block) => expandedBlocks.has(block.id));
 
@@ -9404,7 +9266,7 @@ function ProgramPanel({
   const handleDownload = async () => {
     if (isExporting) return;
     setIsExporting(true); setExportError("");
-    try { await downloadProgramXls(programBlocks); }
+    try { await downloadProgramXls(programBlocks, eventId); }
     catch (cause) { setExportError(getErrorMessage(cause, "No se pudo preparar el programa. Vuelve a intentarlo.")); }
     finally { setIsExporting(false); }
   };
@@ -9427,13 +9289,6 @@ function ProgramPanel({
       <AdminStatusMessage message={exportError} tone="error" />
 
       <div className="levitate-admin-program__filters">
-        <label>
-          <span>Sede</span>
-          <select disabled={isExporting} value={venueFilter} onChange={(event) => setVenueFilter(event.target.value)}>
-            <option value="all">Todas las sedes</option>
-            {availableVenues.map((venue) => <option key={venue} value={venue}>{getVenueLabel(venue)}</option>)}
-          </select>
-        </label>
         <label>
           <span>Disciplina</span>
           <select disabled={isExporting} value={genreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
@@ -9519,7 +9374,7 @@ function ProgramPanel({
         <div className="levitate-admin-program__empty" role="status">
           <ClipboardList aria-hidden="true" size={30} />
           <p>{isLoading || !hasFilters ? emptyMessage : "No hay coreografías para esta sede y disciplina."}</p>
-          {hasFilters ? <button onClick={() => { setVenueFilter("all"); setGenreFilter("all"); }} type="button">Limpiar filtros</button> : null}
+          {hasFilters ? <button onClick={() => { setGenreFilter("all"); }} type="button">Limpiar filtros</button> : null}
         </div>
       ) : null}
     </section>
@@ -9535,7 +9390,7 @@ function MusicUploadPanel({
   dances: RegistrationDance[];
   onDanceUpdated: (dance: RegistrationDance) => void;
 }) {
-  const { isVenueAcquisitionClosed, policy } = useRegistrationPolicy();
+  const { isVenueAcquisitionClosed } = useRegistrationPolicy();
   const [selectedDanceId, setSelectedDanceId] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedMusicDurationCheck, setSelectedMusicDurationCheck] = useState<ReturnType<typeof getMusicDurationCheck> | null>(null);
@@ -9550,6 +9405,7 @@ function MusicUploadPanel({
   const currentMusicUpload = selectedDance?.musicUpload ?? null;
   const selectedDanceIsReleve = selectedDance ? isReleveDance(selectedDance) : false;
   const isSelectedVenueClosed = isVenueAcquisitionClosed(selectedDance?.venue);
+  const musicClosureMessage = "Esta edición está cerrada. Puedes consultar la música registrada.";
   const selectedCategoryOptions = selectedDance ? danceCategoriesByGenre[selectedDance.genre] ?? danceCategories : danceCategories;
   const selectedDivision = selectedDance ? getDanceProgramDivision(selectedDance) : "";
   const selectedDivisionLabel = selectedDivision ? getProgramDivisionLabel(selectedDivision).split(":")[0] : "";
@@ -9626,7 +9482,7 @@ function MusicUploadPanel({
     }
 
     if (isSelectedVenueClosed) {
-      setUploadError(policy.acquisitionsMessage);
+      setUploadError(musicClosureMessage);
       return;
     }
 
@@ -9677,7 +9533,7 @@ function MusicUploadPanel({
     }
 
     if (isSelectedVenueClosed) {
-      setUploadError(policy.acquisitionsMessage);
+      setUploadError(musicClosureMessage);
       return;
     }
 
@@ -9792,7 +9648,7 @@ function MusicUploadPanel({
             tone={selectedMusicDurationCheck.status === "warning" ? "warning" : "success"}
           />
         ) : null}
-        {isSelectedVenueClosed ? <AdminStatusMessage message={policy.acquisitionsMessage} tone="warning" /> : null}
+        {isSelectedVenueClosed ? <AdminStatusMessage message={musicClosureMessage} tone="warning" /> : null}
         <AdminStatusMessage message={uploadMessage} />
         <AdminStatusMessage message={uploadError} tone="error" />
         {dances.length === 0 ? <p className="levitate-admin-empty-state">Registra una coreografía para poder subir su música.</p> : null}
@@ -9815,9 +9671,11 @@ function FeedbackPanel({ dances }: { dances: RegistrationDance[] }) {
 }
 
 function AcademyMexicoPaymentsPanel({
+  venue,
   academyName,
   participants,
 }: {
+  venue: AcademyVenue;
   academyName: string;
   participants: RegistrationParticipant[];
 }) {
@@ -9854,14 +9712,19 @@ function AcademyMexicoPaymentsPanel({
     }
   }, [participants, selectedParticipantId]);
 
-  const fetchParticipantPaymentLookup = (participant: RegistrationParticipant) =>
-    requestRegistrationApi<RegistrationInscriptionLookup>(
+  const fetchParticipantPaymentLookup = async (participant: RegistrationParticipant) => {
+    const result = await requestRegistrationApi<RegistrationInscriptionLookup>(
       "/api/registration/inscription/lookup",
       {
-        body: JSON.stringify({ curp: participant.curp }),
+        body: JSON.stringify({ curp: participant.curp, eventId: venue.eventId }),
         method: "POST",
       },
     );
+    if (result.eventId !== venue.eventId || (result.order && result.order.eventId !== venue.eventId)) {
+      throw new Error("No se pudo verificar la sede del pago. Actualiza el panel.");
+    }
+    return result;
+  };
 
   const loadParticipantPayment = async (participant: RegistrationParticipant) => {
     const requestId = lookupRequestIdRef.current + 1;
@@ -9927,8 +9790,8 @@ function AcademyMexicoPaymentsPanel({
         lookups.push(await fetchParticipantPaymentLookup(participant));
       }
 
-      const pdf = await createAcademyPaymentSummaryPdfBlob({ academyName, lookups });
-      downloadBlob(pdf, `resumen-pagos-${toAdminFileSlug(academyName, "academia")}.pdf`);
+      const pdf = await createAcademyPaymentSummaryPdfBlob({ academyName: `${academyName} · ${venue.city} · ${venue.dates}`, lookups });
+      downloadBlob(pdf, `resumen-pagos-${venue.eventId}-${toAdminFileSlug(academyName, "academia")}.pdf`);
       setExportMessage("Resumen de pagos exportado.");
     } catch (error) {
       setExportErrorMessage(getErrorMessage(error, "No se pudo exportar el resumen de pagos."));
@@ -9938,7 +9801,7 @@ function AcademyMexicoPaymentsPanel({
   };
 
   return (
-    <AdminPanel className="levitate-admin-panel--mexico-payments" title="Pagos" eyebrow="Registro">
+    <AdminPanel className="levitate-admin-panel--mexico-payments" title="Pagos" eyebrow={`${venue.city} · ${venue.dates}`}>
       <div className="levitate-admin-payment-toolbar">
         <AdminField icon={Users} label="Participante">
           <AdminSelect
@@ -9973,7 +9836,7 @@ function AcademyMexicoPaymentsPanel({
         ) : (
           <p className="levitate-admin-empty-state">
             {participants.length === 0
-              ? "Registra participantes para consultar sus pagos."
+              ? "Los participantes aparecerán aquí cuando los inscribas en una coreografía de esta sede."
               : "Selecciona un participante para consultar su monto final."}
           </p>
         )}
@@ -9987,7 +9850,6 @@ function AcademyMexicoPaymentSummaryCard({
 }: {
   lookup: RegistrationInscriptionLookup;
 }) {
-  const { policy } = useRegistrationPolicy();
   const currency = lookup.currency || lookup.lines.find((lineItem) => lineItem.currency)?.currency || "MXN";
   const paymentReference = lookup.paymentReference || lookup.reference;
   const orderStatus = lookup.order ? getInscriptionOrderStatusLabel(lookup.order.status) : "Sin orden generada";
@@ -9995,7 +9857,7 @@ function AcademyMexicoPaymentSummaryCard({
 
   return (
     <article className="levitate-admin-payment-card levitate-admin-payment-card--academy">
-      {lookup.acquisitionClosed ? <AdminStatusMessage message={policy.acquisitionsMessage} tone="warning" /> : null}
+      {lookup.acquisitionClosed ? <AdminStatusMessage message="Los pagos de esta edición están cerrados. Puedes consultar tus registros." tone="warning" /> : null}
       <header>
         <div>
           <span>{paymentReference}</span>
@@ -10057,10 +9919,14 @@ function AcademyMexicoPaymentSummaryCard({
 }
 
 function AcademyInternationalPaymentsPanel({
+  readOnly,
+  venue,
   orders,
   participants,
   onOrderUpdated,
 }: {
+  readOnly: boolean;
+  venue: AcademyVenue;
   orders: RegistrationInscriptionOrder[];
   participants: RegistrationParticipant[];
   onOrderUpdated: (order: RegistrationInscriptionOrder) => void;
@@ -10115,18 +9981,21 @@ function AcademyInternationalPaymentsPanel({
       const lookup = await requestRegistrationApi<RegistrationInscriptionLookup>(
         "/api/registration/inscription/lookup",
         {
-          body: JSON.stringify({ curp: selectedParticipant.curp }),
+          body: JSON.stringify({ curp: selectedParticipant.curp, eventId: venue.eventId }),
           method: "POST",
         },
       );
+      if (lookup.eventId !== venue.eventId) {
+        throw new Error("No se pudo verificar la sede del pago. Actualiza el panel.");
+      }
       if (lookup.acquisitionClosed) {
-        setStatusMessage("La edición de Estado de México concluyó. La orden permanece disponible solo para consulta.");
+        setStatusMessage("Los pagos de esta edición están cerrados. Puedes consultar tus registros.");
         return;
       }
       const response = await requestRegistrationApi<{ order: RegistrationInscriptionOrder | null }>(
         "/api/registration/inscription/order",
         {
-          body: JSON.stringify({ curp: selectedParticipant.curp }),
+          body: JSON.stringify({ curp: selectedParticipant.curp, eventId: venue.eventId }),
           method: "POST",
         },
       );
@@ -10136,6 +10005,9 @@ function AcademyInternationalPaymentsPanel({
         return;
       }
 
+      if (response.order.eventId !== venue.eventId) {
+        throw new Error("No se pudo verificar la sede del pago. Actualiza el panel.");
+      }
       onOrderUpdated(response.order);
       setStatusMessage(`Se generó la orden de pago para ${selectedParticipant.fullName}.`);
     } catch (error) {
@@ -10146,7 +10018,7 @@ function AcademyInternationalPaymentsPanel({
   };
 
   return (
-    <AdminPanel className="levitate-admin-panel--international-payments" title="Pagos internacionales" eyebrow="Registro">
+    <AdminPanel className="levitate-admin-panel--international-payments" title="Pagos internacionales" eyebrow={`${venue.city} · ${venue.dates}`}>
       <div className="levitate-admin-payment-toolbar">
         <AdminField icon={Users} label="Participante">
           <AdminSelect
@@ -10162,7 +10034,12 @@ function AcademyInternationalPaymentsPanel({
             value={selectedParticipantId}
           />
         </AdminField>
-        <button className="levitate-admin-save" disabled={isSyncing || !selectedParticipant} onClick={handleSyncOrder} type="button">
+        <button
+          className="levitate-admin-save"
+          disabled={isSyncing || !selectedParticipant || readOnly}
+          onClick={handleSyncOrder}
+          type="button"
+        >
           <CreditCard aria-hidden="true" size={18} />
           {isSyncing ? "Actualizando..." : "Generar / actualizar pago"}
         </button>
@@ -10179,7 +10056,7 @@ function AcademyInternationalPaymentsPanel({
         ) : (
           <p className="levitate-admin-empty-state">
             {participants.length === 0
-              ? "Registra participantes para generar pagos."
+              ? "Los participantes aparecerán aquí cuando los inscribas en una coreografía de esta sede."
               : "Genera el pago para ver la orden de este participante."}
           </p>
         )}
@@ -10411,15 +10288,32 @@ function RegistrationAdminPaymentsWorkspace({
   const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
   const adminMenuToggleRef = useRef<HTMLButtonElement>(null);
   const adminSidebarRef = useRef<HTMLElement>(null);
-  const [orders, setOrders] = useState<RegistrationInscriptionOrder[]>([]);
-  const [adminAcademies, setAdminAcademies] = useState<RegistrationAdminAcademy[]>([]);
-  const [adminChoreographers, setAdminChoreographers] = useState<RegistrationAdminChoreographer[]>([]);
-  const [adminParticipants, setAdminParticipants] = useState<RegistrationAdminParticipant[]>([]);
-  const [programDances, setProgramDances] = useState<RegistrationAdminDance[]>([]);
+  const [activeEvent, setActiveEvent] = useState(adminEventFromLocation);
+  const [unassigned, setUnassigned] = useState(() => new URLSearchParams(window.location.search).get("directorio") === "sin-sede");
+  const isDirectory = directorySections.includes(activeSection);
+  const withoutEvent = isDirectory && unassigned;
+  const directoryKey = withoutEvent ? "sin-sede" : activeEvent.eventId;
+  const isShopSection = activeSection === "shop";
+  const isOrderSection = activeSection === "payments" || isShopSection;
+  const [allOrders, setOrders] = useState<RegistrationInscriptionOrder[]>([]);
+  const [allAcademies, setAdminAcademies] = useState<RegistrationAdminAcademy[]>([]);
+  const [allChoreographers, setAdminChoreographers] = useState<RegistrationAdminChoreographer[]>([]);
+  const [allParticipants, setAdminParticipants] = useState<RegistrationAdminParticipant[]>([]);
+  const [allDances, setProgramDances] = useState<RegistrationAdminDance[]>([]);
+  const { orders, academies: adminAcademies, participants: eventParticipants, choreographers: adminChoreographers, dances: programDances } = useMemo(
+    () => getAdminEventRecords(withoutEvent ? null : activeEvent, {
+      orders: allOrders, academies: allAcademies, choreographers: allChoreographers,
+      participants: allParticipants, dances: allDances,
+    }),
+    [activeEvent, withoutEvent, allOrders, allAcademies, allParticipants, allChoreographers, allDances],
+  );
+  const adminParticipants = useMemo(
+    () => withoutEvent ? eventParticipants : eventParticipants.map((person) => getParticipantClassificationForVenue(person, activeEvent.value)),
+    [eventParticipants, activeEvent, withoutEvent],
+  );
   const [totals, setTotals] = useState<RegistrationAdminOrderTotals | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [venueFilter, setVenueFilter] = useState("all");
   const [purchaseTypeFilter, setPurchaseTypeFilter] = useState("all");
   const [registrationQuery, setRegistrationQuery] = useState("");
   const [registrationAcademyFilter, setRegistrationAcademyFilter] = useState("all");
@@ -10437,15 +10331,12 @@ function RegistrationAdminPaymentsWorkspace({
   const [academyStatusFilter, setAcademyStatusFilter] = useState("all");
   const [academySort, setAcademySort] = useState<RegistrationAcademyDirectorySort>("recent");
   const [ticketQuery, setTicketQuery] = useState("");
-  const [ticketVenueFilter, setTicketVenueFilter] = useState("all");
   const [ticketStatusFilter, setTicketStatusFilter] = useState("all");
   const [mediaQuery, setMediaQuery] = useState("");
-  const [mediaVenueFilter, setMediaVenueFilter] = useState("all");
   const [mediaStatusFilter, setMediaStatusFilter] = useState("all");
   const [dashboardDateRange, setDashboardDateRange] = useState<RegistrationDashboardDateRangeId>("season");
   const [dashboardCustomStartDate, setDashboardCustomStartDate] = useState(() => getDashboardDateInputValue(addDashboardDays(new Date(), -29)));
   const [dashboardCustomEndDate, setDashboardCustomEndDate] = useState(() => getDashboardDateInputValue(new Date()));
-  const [dashboardVenueFilter, setDashboardVenueFilter] = useState("all");
   const [dashboardVenueMetric] = useState<RegistrationDashboardVenueMetric>("participants");
   const [adminLastUpdatedAt, setAdminLastUpdatedAt] = useState("");
   const [workshopsRefreshKey, setWorkshopsRefreshKey] = useState(0);
@@ -10474,34 +10365,81 @@ function RegistrationAdminPaymentsWorkspace({
   const [isPaymentDetailLoading, setIsPaymentDetailLoading] = useState(false);
   const paymentDetailRequest = useRef(0);
   const [isExportingPayments, setIsExportingPayments] = useState(false);
+  const purchaseType = isShopSection ? "shop" : purchaseTypeFilter;
   const paymentPage = useAdminOrderPage<RegistrationInscriptionOrder>({
-    enabled: adminSession?.user.role === "admin" && activeSection === "payments",
-    filters: { query, status: statusFilter, venue: venueFilter, purchaseType: purchaseTypeFilter },
+    enabled: adminSession?.user.role === "admin" && isOrderSection,
+    filters: { query, status: statusFilter, venue: "all", purchaseType, eventId: activeEvent.eventId, totalsPurchaseType: isShopSection ? "shop" : undefined },
     request: requestRegistrationApi,
     onTotals: setTotals,
   });
   const isLoading = isOrdersLoading || paymentPage.isLoading;
   const ticketSalesSummary = useAdminTicketSales({
+    eventId: activeEvent.eventId,
     enabled: adminSession?.user.role === "admin" && (activeSection === "dashboard" || activeSection === "tickets"),
     request: requestRegistrationApi,
   });
-  const visibleUpdatedAt = activeSection === "payments" ? paymentPage.updatedAt : adminLastUpdatedAt;
+  const visibleUpdatedAt = isOrderSection ? paymentPage.updatedAt : adminLastUpdatedAt;
+
+  const clearAdminSelection = useCallback(() => {
+    paymentDetailRequest.current += 1;
+    setIsPaymentDetailLoading(false);
+    setPaymentDetail(null);
+    setSelectedOrderId("");
+    setSelectedAcademyId("");
+    setSelectedParticipantId("");
+    setSelectedChoreographerId("");
+    setFocusedDanceId("");
+    setIsAdminMenuOpen(false);
+    setAdminError("");
+    setTotals(null);
+  }, []);
+
+  const changeAdminEvent = useCallback((event: AcademyVenue, showUnassigned = false) => {
+    setUnassigned(showUnassigned);
+    clearAdminSelection();
+    setActiveEvent(event);
+    setQuery("");
+    setStatusFilter("all");
+    setPurchaseTypeFilter("all");
+    setTicketQuery("");
+    setTicketStatusFilter("all");
+    setMediaQuery("");
+    setMediaStatusFilter("all");
+    setRegistrationQuery("");
+    setRegistrationAcademyFilter("all");
+    setRegistrationDivisionFilter("all");
+    setRegistrationPaymentStatusFilter("all");
+    setRegistrationPaymentProgressFilter("all");
+    setRegistrationTicketRequirementFilter("all");
+    setRegistrationDisciplineFilter("all");
+    setChoreographerQuery("");
+    setChoreographerAcademyFilter("all");
+    setChoreographerShirtFilter("all");
+    setChoreographerActivityFilter("all");
+    setAcademyQuery("");
+    setAcademyStatusFilter("all");
+    setDashboardDateRange("season");
+  }, [clearAdminSelection]);
+
+  const selectAdminEvent = (event: AcademyVenue | null) => {
+    if (event ? !withoutEvent && event.eventId === activeEvent.eventId : withoutEvent) return;
+    const next = event ?? activeEvent;
+    const params = new URLSearchParams({ sede: next.eventId });
+    if (!event) params.set("directorio", "sin-sede");
+    window.history.pushState(null, "", adminSectionPaths[activeSection] + "?" + params);
+    changeAdminEvent(next, !event);
+  };
 
   useEffect(() => {
     const onPopState = () => {
       const section = getAdminSectionFromPath(window.location.pathname);
       if (!section) return;
       setActiveSection(section);
-      setIsAdminMenuOpen(false);
-      setSelectedOrderId("");
-      setSelectedAcademyId("");
-      setSelectedParticipantId("");
-      setSelectedChoreographerId("");
-      setFocusedDanceId("");
+      changeAdminEvent(adminEventFromLocation(), new URLSearchParams(window.location.search).get("directorio") === "sin-sede");
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [changeAdminEvent]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 981px)");
@@ -10566,7 +10504,6 @@ function RegistrationAdminPaymentsWorkspace({
       if (requestId !== adminLoadRequestIds.current.orders) return;
       lastLoaded.current.orders = Date.now();
       setOrders(payload.orders);
-      setTotals(payload.totals);
       setAdminLastUpdatedAt(new Date().toISOString());
     } catch (error) {
       if (requestId !== adminLoadRequestIds.current.orders) return;
@@ -10632,7 +10569,7 @@ function RegistrationAdminPaymentsWorkspace({
   }, [adminSession?.user.role]);
 
   useEffect(() => {
-    if (adminSession?.user.role !== "admin" || activeSection === "payments" || activeSection === "workshops" || activeSection === "scores" || activeSection === "releveVoting") return;
+    if (adminSession?.user.role !== "admin" || isOrderSection || activeSection === "workshops" || activeSection === "scores" || activeSection === "releveVoting") return;
     if (activeSection === "program") {
       void loadAdminProgram();
     } else if (activeSection === "tickets") {
@@ -10647,7 +10584,7 @@ function RegistrationAdminPaymentsWorkspace({
     }
     // Fetch when entering a view. The visible Refresh action is the only
     // repeated refresh; idle/background tabs do not read the database.
-  }, [activeSection, adminSession?.user.role, loadAdminOrders, loadAdminParticipants, loadAdminProgram]);
+  }, [activeSection, isOrderSection, adminSession?.user.role, loadAdminOrders, loadAdminParticipants, loadAdminProgram]);
 
   useEffect(() => {
     if (!selectedOrderId && !selectedAcademyId && !selectedParticipantId && !selectedChoreographerId) {
@@ -10826,7 +10763,6 @@ function RegistrationAdminPaymentsWorkspace({
   const normalizedTicketQuery = ticketQuery.trim().toLowerCase();
   const filteredTicketRows = useMemo(() => {
     return ticketRows.filter((row) => {
-      const matchesVenue = ticketVenueFilter === "all" || row.venue === ticketVenueFilter;
       const matchesStatus =
         ticketStatusFilter === "all" ||
         (ticketStatusFilter === "block-ready" && isTicketBlockReady(row)) ||
@@ -10847,10 +10783,10 @@ function RegistrationAdminPaymentsWorkspace({
           .toLowerCase()
           .includes(normalizedTicketQuery);
 
-      return matchesVenue && matchesStatus && matchesQuery;
+      return matchesStatus && matchesQuery;
     });
-  }, [ticketRows, normalizedTicketQuery, ticketVenueFilter, ticketStatusFilter]);
-  const ticketsPagination = useAdminPagination(filteredTicketRows, JSON.stringify([ticketQuery, ticketVenueFilter, ticketStatusFilter]));
+  }, [ticketRows, normalizedTicketQuery, ticketStatusFilter]);
+  const ticketsPagination = useAdminPagination(filteredTicketRows, JSON.stringify([ticketQuery, activeEvent.eventId, ticketStatusFilter]));
   const visibleTicketRows = ticketsPagination.visibleItems;
   const ticketTotals = useMemo(() => getTicketDashboardTotals(filteredTicketRows), [filteredTicketRows]);
   const mediaOrders = useMemo(
@@ -10861,7 +10797,6 @@ function RegistrationAdminPaymentsWorkspace({
     const normalizedQuery = mediaQuery.trim().toLowerCase();
 
     return mediaOrders.filter((order) => {
-      const matchesVenue = mediaVenueFilter === "all" || order.venue === mediaVenueFilter;
       const matchesStatus = mediaStatusFilter === "all" || order.status === mediaStatusFilter;
       const matchesQuery =
         !normalizedQuery ||
@@ -10883,10 +10818,10 @@ function RegistrationAdminPaymentsWorkspace({
           .toLowerCase()
           .includes(normalizedQuery);
 
-      return matchesVenue && matchesStatus && matchesQuery;
+      return matchesStatus && matchesQuery;
     });
-  }, [mediaOrders, mediaQuery, mediaStatusFilter, mediaVenueFilter, programDances]);
-  const mediaPagination = useAdminPagination(filteredMediaOrders, JSON.stringify([mediaQuery, mediaVenueFilter, mediaStatusFilter]));
+  }, [mediaOrders, mediaQuery, mediaStatusFilter, programDances]);
+  const mediaPagination = useAdminPagination(filteredMediaOrders, JSON.stringify([mediaQuery, activeEvent.eventId, mediaStatusFilter]));
   const visibleMediaOrders = mediaPagination.visibleItems;
   const mediaTotals = useMemo(() => getMediaDashboardTotals(filteredMediaOrders), [filteredMediaOrders]);
   const academySummaries = useMemo(
@@ -10953,7 +10888,7 @@ function RegistrationAdminPaymentsWorkspace({
         return Date.parse(right.latestActivity.date) - Date.parse(left.latestActivity.date);
       });
   }, [academyQuery, academySort, academyStatusFilter, academySummaries]);
-  const selectedOrder = paymentDetail && selectedOrderId === adminOrderKey(paymentDetail)
+  const selectedOrder = paymentDetail && belongsToAdminEvent(paymentDetail, activeEvent) && selectedOrderId === adminOrderKey(paymentDetail)
     ? paymentDetail
     : null;
 
@@ -10977,6 +10912,7 @@ function RegistrationAdminPaymentsWorkspace({
         payload = await requestRegistrationApi<{ order: RegistrationInscriptionOrder }>(`/api/registration/admin/payment-order?${params}`);
       }
       if (requestId === paymentDetailRequest.current) {
+        if (!belongsToAdminEvent(payload.order, activeEvent)) throw new Error("Este pedido pertenece a otra edición.");
         setSelectedOrderId(adminOrderKey(payload.order));
         setPaymentDetail(payload.order);
       }
@@ -10998,7 +10934,22 @@ function RegistrationAdminPaymentsWorkspace({
     }
   };
 
-  const selectedAcademySummary = selectedAcademyId ? academySummaries.find((summary) => summary.academy.id === selectedAcademyId) || null : null;
+  const selectedAcademySummary = useMemo(() => {
+    if (!selectedAcademyId) return null;
+    const match = academySummaries.find((summary) => summary.academy.id === selectedAcademyId);
+    if (match || !withoutEvent) return match ?? null;
+    // An unassigned teacher may still belong to a competing academy.
+    const academy = allAcademies.find(({ id }) => id === selectedAcademyId);
+    if (!academy) return null;
+    return buildRegistrationAcademyDirectorySummary({
+      academy: {
+        ...academy, eventVenues: [], participantCount: adminParticipants.filter((p) => p.academyId === academy.id).length,
+        choreographerCount: adminChoreographers.filter((c) => c.academyId === academy.id).length,
+        danceCount: 0, musicUploadCount: 0, shopOrderCount: 0, inscriptionOrderCount: 0,
+      },
+      participants: adminParticipants, orders: [], programDances: [],
+    });
+  }, [selectedAcademyId, academySummaries, withoutEvent, allAcademies, adminParticipants, adminChoreographers]);
   const selectedParticipantRow = selectedParticipantId ? participantOperationalRows.find((row) => row.participant.id === selectedParticipantId) || null : null;
   const selectedChoreographer = selectedChoreographerId ? adminChoreographers.find((choreographer) => choreographer.id === selectedChoreographerId) || null : null;
   const dashboardDateWindow = useMemo(
@@ -11044,19 +10995,20 @@ function RegistrationAdminPaymentsWorkspace({
 
     return {
       media: mediaOrdersForBadges.filter((order) => order.status === "pending_payment" || order.status === "payment_reported").length,
-      payments: totals?.reported ?? 0,
+      payments: activeSection === "payments" && totals ? totals.reported
+        : allOrders.filter((order) => order.status === "payment_reported" && belongsToAdminEvent(order, activeEvent)).length,
       program: programDances.filter((dance) => !dance.musicUpload || (!isReleveDance(dance) && dance.participants.length === 0)).length,
       tickets: ticketTotalsForBadges.pendingTickets + ticketTotalsForBadges.rejectedTickets,
     };
-  }, [orders, programDances, totals]);
+  }, [orders, programDances, totals, activeSection, allOrders, activeEvent]);
 
   const handleOrderUpdated = (order: RegistrationInscriptionOrder) => {
-    const snapshot = (activeSection === "payments" ? paymentPage.orders : orders)
+    const snapshot = (isOrderSection ? paymentPage.orders : orders)
       .find((item) => adminOrderKey(item) === adminOrderKey(order));
     // Totals describe the loaded list snapshot. A fresher detail response may
     // already include another administrator's review of the same payment.
     const before = snapshot ? { ...snapshot, proof: selectedOrder?.proof } : selectedOrder;
-    if (before) {
+    if (before && belongsToAdminEvent(order, activeEvent)) {
       setTotals((current) => current ? adjustAdminOrderTotals(current, before, order) : current);
       paymentPage.replaceOrder(before, order);
     }
@@ -11075,7 +11027,7 @@ function RegistrationAdminPaymentsWorkspace({
 
   const reloadAdminDataAfterDelete = () => {
     lastLoaded.current = { orders: 0, participants: 0, program: 0 };
-    if (activeSection === "payments") {
+    if (isOrderSection) {
       paymentPage.refresh();
     } else {
       void loadAdminOrders(true);
@@ -11130,7 +11082,7 @@ function RegistrationAdminPaymentsWorkspace({
 
   const handleAdminAcademyDelete = async (academyId: string, academyName: string) => {
     const wasDeleted = await deleteAdminEntity({
-      detail: "Se eliminaran sus registros relacionados y ordenes asociadas.",
+      detail: "Se eliminará la cuenta de la academia con todos sus registros y pedidos de todas las sedes.",
       entityType: "academy",
       id: academyId,
       label: academyName,
@@ -11143,7 +11095,7 @@ function RegistrationAdminPaymentsWorkspace({
 
   const handleAdminParticipantDelete = async (participant: RegistrationAdminParticipant) => {
     const wasDeleted = await deleteAdminEntity({
-      detail: "Solo se puede eliminar si no pertenece a ninguna coreografía.",
+      detail: "Se eliminará del directorio compartido. Solo es posible si no pertenece a ninguna coreografía en ninguna sede.",
       entityType: "participant",
       id: participant.id,
       label: participant.fullName,
@@ -11156,7 +11108,7 @@ function RegistrationAdminPaymentsWorkspace({
 
   const handleAdminChoreographerDelete = async (choreographer: RegistrationAdminChoreographer) => {
     const wasDeleted = await deleteAdminEntity({
-      detail: "Se eliminara de las coreografias donde este asignado.",
+      detail: "Se eliminará del directorio y de las coreografías de todas las sedes.",
       entityType: "choreographer",
       id: choreographer.id,
       label: choreographer.fullName,
@@ -11169,7 +11121,7 @@ function RegistrationAdminPaymentsWorkspace({
 
   const handleAdminDanceDelete = async (dance: RegistrationDance) => {
     await deleteAdminEntity({
-      detail: "Se eliminara la coreografia y sus relaciones.",
+      detail: "Se eliminará esta coreografía y sus relaciones.",
       entityType: "dance",
       id: dance.id,
       label: dance.title,
@@ -11186,19 +11138,25 @@ function RegistrationAdminPaymentsWorkspace({
   };
 
   const updateAdminSectionPath = (section: RegistrationAdminDashboardSection) => {
-    const nextPath = adminSectionPaths[section];
-    if (window.location.pathname !== nextPath) window.history.pushState(null, "", nextPath);
+    const keepUnassigned = withoutEvent && directorySections.includes(section);
+    setUnassigned(keepUnassigned);
+    const nextPath = adminSectionPaths[section] + "?sede=" + activeEvent.eventId + (keepUnassigned ? "&directorio=sin-sede" : "");
+    if (window.location.pathname + window.location.search !== nextPath) window.history.pushState(null, "", nextPath);
     setIsAdminMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const handleSectionChange = (section: RegistrationAdminDashboardSection) => {
+    if (section !== activeSection) {
+      clearAdminSelection();
+      if (section === "payments" || section === "shop") {
+        setQuery("");
+        setStatusFilter("all");
+        setPurchaseTypeFilter("all");
+      }
+    }
     setFocusedDanceId("");
     setActiveSection(section);
-    setSelectedOrderId("");
-    setSelectedAcademyId("");
-    setSelectedParticipantId("");
-    setSelectedChoreographerId("");
     updateAdminSectionPath(section);
   };
 
@@ -11216,6 +11174,7 @@ function RegistrationAdminPaymentsWorkspace({
   };
 
   const handleDashboardNavigate = (target: RegistrationDashboardTarget) => {
+    if (target.section !== activeSection) clearAdminSelection();
     setActiveSection(target.section);
     if (target.orderId) openPaymentOrderById(target.orderId);
     else setSelectedOrderId("");
@@ -11227,16 +11186,13 @@ function RegistrationAdminPaymentsWorkspace({
     if (target.section === "payments") {
       setQuery(target.query ?? "");
       setStatusFilter(target.statusFilter ?? "all");
-      setVenueFilter(target.venueFilter ?? "all");
       setPurchaseTypeFilter(target.purchaseTypeFilter ?? "all");
     } else if (target.section === "tickets") {
       setTicketQuery(target.query ?? "");
       setTicketStatusFilter(target.ticketStatusFilter ?? "all");
-      setTicketVenueFilter(target.venueFilter ?? "all");
     } else if (target.section === "media") {
       setMediaQuery(target.query ?? "");
       setMediaStatusFilter(target.mediaStatusFilter ?? "all");
-      setMediaVenueFilter(target.venueFilter ?? "all");
     } else if (target.section === "registrations") {
       setRegistrationQuery(target.query ?? "");
       setRegistrationPaymentStatusFilter(target.registrationPaymentStatusFilter ?? "all");
@@ -11313,7 +11269,7 @@ function RegistrationAdminPaymentsWorkspace({
       return;
     }
     if (activeSection === "dashboard" || activeSection === "tickets") ticketSalesSummary.refresh();
-    if (activeSection === "payments") paymentPage.refresh();
+    if (isOrderSection) paymentPage.refresh();
     else if (activeSection === "program") void loadAdminProgram(true);
     else if (activeSection === "tickets") void loadAdminOrders(true);
     else if (activeSection === "media") {
@@ -11330,9 +11286,9 @@ function RegistrationAdminPaymentsWorkspace({
     setIsExportingPayments(true);
     setAdminError("");
     try {
-      const params = new URLSearchParams({ export: "1", q: query, status: statusFilter, venue: venueFilter, purchaseType: purchaseTypeFilter });
+      const params = new URLSearchParams({ export: "1", q: query, status: statusFilter, eventId: activeEvent.eventId, purchaseType });
       const payload = await requestRegistrationApi<{ orders: RegistrationInscriptionOrder[] }>(`/api/registration/admin/payment-orders?${params}`);
-      downloadRegistrationOrdersCsv(payload.orders);
+      downloadRegistrationOrdersCsv(payload.orders, activeEvent.eventId, isShopSection);
     } catch (error) {
       setAdminError(getErrorMessage(error, "No se pudo exportar la lista de pagos."));
     } finally {
@@ -11367,7 +11323,10 @@ function RegistrationAdminPaymentsWorkspace({
   let headerTitle = "Pagos";
   let headerDescription = "Revisión y confirmación de comprobantes";
 
-  if (isDashboardSection) {
+  if (isShopSection) {
+    headerTitle = "Tienda";
+    headerDescription = "Pedidos de boletos, foto y video de esta sede";
+  } else if (isDashboardSection) {
     headerTitle = "Inicio";
     headerDescription = "Control operativo del periodo seleccionado";
   } else if (isWorkshopsSection) {
@@ -11380,7 +11339,7 @@ function RegistrationAdminPaymentsWorkspace({
     headerDescription = "Contactos y mensajes para las academias.";
   } else if (isAcademiesSection) {
     headerTitle = "Academias";
-    headerDescription = "Gestiona todas las academias registradas en la competencia";
+    headerDescription = withoutEvent ? "Academias sin coreografías ni pedidos en ninguna sede" : "Academias con inscripciones o pedidos en esta sede";
   } else if (isChoreographersSection) {
     headerTitle = "Coreógrafos";
     headerDescription = "Coreógrafos registrados por academia";
@@ -11389,7 +11348,7 @@ function RegistrationAdminPaymentsWorkspace({
     headerDescription = "Coreografías registradas por academia";
   } else if (isTicketSection) {
     headerTitle = "Boletos";
-    headerDescription = "Boletos confirmados por alumno y quiénes ya llegan a 3+ para bloque de competencia";
+    headerDescription = "Ventas por bloque y boletos confirmados por participante";
   } else if (isProgramSection) {
     headerTitle = "Programa";
     headerDescription = "Bloques de competencia por disciplina y división";
@@ -11404,7 +11363,7 @@ function RegistrationAdminPaymentsWorkspace({
     headerDescription = "Compras de paquetes de fotografía y video realizadas en tienda";
   } else if (isRegistrationsSection) {
     headerTitle = "Participantes";
-    headerDescription = "Revisa pago mínimo, boletos confirmados y requisitos faltantes";
+    headerDescription = withoutEvent ? "Participantes sin coreografías ni pedidos en ninguna sede" : "Revisa pago mínimo, boletos confirmados y requisitos faltantes";
   }
 
   if (!adminSession) {
@@ -11441,7 +11400,7 @@ function RegistrationAdminPaymentsWorkspace({
                       key={item.label}
                       onClick={() => {
                         if (item.href) {
-                          window.location.assign(item.href);
+                          window.location.assign(item.href + "?sede=" + activeEvent.eventId);
                           return;
                         }
                         if (item.section) {
@@ -11479,6 +11438,9 @@ function RegistrationAdminPaymentsWorkspace({
           <div><button className="admin-menu-toggle" ref={adminMenuToggleRef} type="button" aria-label="Abrir navegación" aria-expanded={isAdminMenuOpen} aria-controls="admin-navigation" onClick={() => setIsAdminMenuOpen(true)}><Menu size={22} /></button><span>Administración</span><ChevronDown className="admin-breadcrumb-chevron" size={13} /><strong>{headerTitle}</strong></div>
           {isReleveVotingSection ? <span className="admin-sync-status">Prueba privada · Sin votos reales</span> : isScoresSection ? <span className="admin-sync-status">Solo consulta</span> : <div><span className={`admin-sync-status${isLoading || isParticipantsLoading || isProgramLoading ? " is-updating" : ""}`} role="status">{isLoading || isParticipantsLoading || isProgramLoading ? "Actualizando…" : (adminDataError || paymentPage.error) ? "Error de actualización" : visibleUpdatedAt ? `Actualizado ${formatMexicoCityTime(visibleUpdatedAt)}` : "Sin actualizar"}</span><button className="admin-refresh" type="button" title="Actualizar datos" aria-label="Actualizar datos" disabled={isLoading || isParticipantsLoading || isProgramLoading} onClick={handleDashboardRefresh}><RefreshCw size={17} /></button></div>}
         </div>
+        {!isScoresSection && !isReleveVotingSection ? (
+          <AdminEventPicker selected={withoutEvent ? null : activeEvent} directory={isDirectory} onChange={selectAdminEvent} />
+        ) : null}
         {!isDashboardSection && !isFollowupSection ? (
           <header className="registration-admin-header">
             <div>
@@ -11519,32 +11481,32 @@ function RegistrationAdminPaymentsWorkspace({
                   }
                   onClick={() => {
                     if (isAcademiesSection) {
-                      downloadRegistrationAcademiesDirectoryCsv(filteredAcademySummaries);
+                      downloadRegistrationAcademiesDirectoryCsv(filteredAcademySummaries, directoryKey);
                       return;
                     }
 
                     if (isChoreographersSection) {
-                      downloadAdminChoreographersCsv(filteredAdminChoreographers);
+                      downloadAdminChoreographersCsv(filteredAdminChoreographers, `levitate-coreografos-${directoryKey}.csv`);
                       return;
                     }
 
                     if (isChoreographiesSection) {
-                      downloadAdminChoreographiesCsv(programDances);
+                      downloadAdminChoreographiesCsv(programDances, `levitate-coreografias-${directoryKey}.csv`);
                       return;
                     }
 
                     if (isTicketSection) {
-                      downloadTicketDashboardCsv(filteredTicketRows);
+                      downloadTicketDashboardCsv(filteredTicketRows, directoryKey);
                       return;
                     }
 
                     if (isMediaSection) {
-                      downloadMediaOrdersCsv(filteredMediaOrders, programDances);
+                      downloadMediaOrdersCsv(filteredMediaOrders, programDances, directoryKey);
                       return;
                     }
 
                     if (isRegistrationsSection) {
-                      downloadAdminParticipantsCsv(filteredAdminParticipantRows);
+                      downloadAdminParticipantsCsv(filteredAdminParticipantRows, `levitate-participantes-${directoryKey}.csv`);
                       return;
                     }
 
@@ -11565,15 +11527,39 @@ function RegistrationAdminPaymentsWorkspace({
         {isReleveVotingSection ? (
           <ReleveVotingPreview />
         ) : isWorkshopsSection ? (
-          <AdminWorkshopsPanel refreshKey={workshopsRefreshKey} onUpdated={setAdminLastUpdatedAt} />
+          activeEvent.eventId === "edomex-2026-otono" ? (
+            <AdminWorkshopsPanel refreshKey={workshopsRefreshKey} onUpdated={setAdminLastUpdatedAt} />
+          ) : (
+            <section className="admin-workshops-empty">
+              <p>No hay workshops configurados para {activeEvent.city} en esta edición.</p>
+              <button type="button" onClick={() => selectAdminEvent(adminEvents.find((event) => event.value === "edomex")!)}>
+                Ver workshops de Estado de México 2026
+              </button>
+            </section>
+          )
         ) : isScoresSection ? (
           <JudgingScoresPanel refreshKey={scoresRefreshKey} onUpdated={setAdminLastUpdatedAt} />
         ) : isDashboardSection ? (
-          <AdminWorkspaceHome name={adminSession.user.name} isLoading={isLoading || isParticipantsLoading || isProgramLoading} hasError={Boolean(adminDataError)} academyCount={adminAcademies.length} participantCount={getDashboardUniqueParticipantCount(adminParticipants)} danceCount={programDances.length} reviewCount={adminNavBadges.payments} items={workQueueItems} onNavigate={(section) => section === "payments" ? handleDashboardNavigate({ section, statusFilter: "payment_reported" }) : handleSectionChange(section)} onOpen={handleOpenWorkQueueItem} ticketSalesPanel={<AdminTicketSalesPanel {...ticketSalesSummary} onRefresh={ticketSalesSummary.refresh} />} />
+          <AdminWorkspaceHome
+            key={activeEvent.eventId}
+            edition={activeEvent.city + " · " + activeEvent.startDate.slice(0, 4)}
+            name={adminSession.user.name}
+            isLoading={isLoading || isParticipantsLoading || isProgramLoading}
+            hasError={Boolean(adminDataError)}
+            academyCount={adminAcademies.length}
+            participantCount={getDashboardUniqueParticipantCount(adminParticipants)}
+            danceCount={programDances.length}
+            reviewCount={adminNavBadges.payments}
+            items={workQueueItems}
+            onNavigate={(section) => section === "payments" ? handleDashboardNavigate({ section, statusFilter: "payment_reported" }) : handleSectionChange(section)}
+            onOpen={handleOpenWorkQueueItem}
+            ticketSalesPanel={<AdminTicketSalesPanel {...ticketSalesSummary} onRefresh={ticketSalesSummary.refresh} />}
+          />
         ) : isCommunicationsSection ? (
-          <AdminCommunications unavailableReason={reportUnavailableReason} contacts={communicationContacts} isLoading={isParticipantsLoading || isLoading || isProgramLoading} onOpenAcademy={handleOpenAcademyProfile} />
+          <AdminCommunications key={directoryKey} unavailableReason={reportUnavailableReason} contacts={communicationContacts} isLoading={isParticipantsLoading || isLoading || isProgramLoading} onOpenAcademy={handleOpenAcademyProfile} />
         ) : isFollowupSection ? (
           <RegistrationAdminFollowup
+            key={activeEvent.eventId}
             customEndDate={dashboardCustomEndDate}
             customStartDate={dashboardCustomStartDate}
             dateRange={dashboardDateRange}
@@ -11588,15 +11574,15 @@ function RegistrationAdminPaymentsWorkspace({
             onNavigate={handleDashboardNavigate}
             onOpenWorkItem={handleOpenWorkQueueItem}
             onRefresh={handleDashboardRefresh}
-            onVenueFilterChange={setDashboardVenueFilter}
             orders={orders}
             participants={adminParticipants}
             programDances={programDances}
-            venueFilter={dashboardVenueFilter}
+            venueFilter={activeEvent.value}
             venueMetric={dashboardVenueMetric}
           />
         ) : isAcademiesSection ? (
           <RegistrationAcademiesDirectoryPanel
+            key={directoryKey}
             deletingEntityKey={deletingAdminEntityKey}
             filteredSummaries={filteredAcademySummaries}
             isLoading={isParticipantsLoading || isProgramLoading || isLoading}
@@ -11614,6 +11600,7 @@ function RegistrationAdminPaymentsWorkspace({
           />
         ) : isChoreographersSection ? (
           <RegistrationAdminChoreographersPanel
+            key={directoryKey}
             academyFilter={choreographerAcademyFilter}
             academyOptions={choreographerAcademyOptions}
             activityFilter={choreographerActivityFilter}
@@ -11639,6 +11626,7 @@ function RegistrationAdminPaymentsWorkspace({
           />
         ) : isChoreographiesSection ? (
           <RegistrationAdminChoreographiesPanel
+            key={activeEvent.eventId}
             dances={programDances}
             deletingEntityKey={deletingAdminEntityKey}
             focusedDanceId={focusedDanceId}
@@ -11648,6 +11636,8 @@ function RegistrationAdminPaymentsWorkspace({
           />
         ) : isProgramSection ? (
           <ProgramPanel
+            key={activeEvent.eventId}
+            eventId={activeEvent.eventId}
             dances={programDances}
             emptyMessage={isProgramLoading ? "Cargando programa..." : "Todavía no hay coreografías para armar el programa."}
             isLoading={isProgramLoading}
@@ -11655,6 +11645,7 @@ function RegistrationAdminPaymentsWorkspace({
           />
         ) : isRegistrationsSection ? (
           <RegistrationParticipantsOperationalPanel
+            key={directoryKey}
             academyFilter={registrationAcademyFilter}
             academyOptions={registrationAcademyOptions}
             deletingEntityKey={deletingAdminEntityKey}
@@ -11712,7 +11703,7 @@ function RegistrationAdminPaymentsWorkspace({
               </article>
             </section>
 
-            <section className="registration-admin-filters registration-admin-filters--tickets" aria-label="Filtros de boletos">
+            <section className="registration-admin-filters admin-event-filters registration-admin-filters--tickets" aria-label="Filtros de boletos">
               <label className="registration-admin-search">
                 <Search aria-hidden="true" size={17} />
                 <input
@@ -11723,19 +11714,7 @@ function RegistrationAdminPaymentsWorkspace({
                 />
               </label>
               <label>
-                <span>Evento</span>
-                <select onChange={(event) => setTicketVenueFilter(event.target.value)} value={ticketVenueFilter}>
-                  <option value="all">Todos</option>
-                  {venueLabelOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" size={16} />
-              </label>
-              <label>
-                <span>Estado boletos</span>
+                <span>Estado de los boletos</span>
                 <select onChange={(event) => setTicketStatusFilter(event.target.value)} value={ticketStatusFilter}>
                   <option value="all">Todos</option>
                   <option value="block-ready">Listos para bloque</option>
@@ -11781,7 +11760,7 @@ function RegistrationAdminPaymentsWorkspace({
                     return (
                       <button
                         className={`registration-admin-table__row${selectedOrder && adminOrderKey(selectedOrder) === adminOrderKey(displayedOrder) ? " is-selected" : ""}`}
-                        key={row.curp || row.latestOrderId}
+                        key={row.latestOrderId}
                         onClick={() => { if (orderToOpen) void openPaymentOrder(orderToOpen); }}
                         role="row"
                         type="button"
@@ -11871,7 +11850,7 @@ function RegistrationAdminPaymentsWorkspace({
               </article>
             </section>
 
-            <section className="registration-admin-filters registration-admin-filters--media" aria-label="Filtros de foto y video">
+            <section className="registration-admin-filters admin-event-filters registration-admin-filters--media" aria-label="Filtros de foto y video">
               <label className="registration-admin-search">
                 <Search aria-hidden="true" size={17} />
                 <input
@@ -11882,19 +11861,7 @@ function RegistrationAdminPaymentsWorkspace({
                 />
               </label>
               <label>
-                <span>Evento</span>
-                <select onChange={(event) => setMediaVenueFilter(event.target.value)} value={mediaVenueFilter}>
-                  <option value="all">Todos</option>
-                  {venueLabelOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" size={16} />
-              </label>
-              <label>
-                <span>Status</span>
+                <span>Estado</span>
                 <select onChange={(event) => setMediaStatusFilter(event.target.value)} value={mediaStatusFilter}>
                   <option value="all">Todos</option>
                   {inscriptionOrderStatusOptions.map((option) => (
@@ -11917,7 +11884,7 @@ function RegistrationAdminPaymentsWorkspace({
                     <span role="columnheader">Coreografía</span>
                     <span role="columnheader">Bloque</span>
                     <span role="columnheader">Monto</span>
-                    <span role="columnheader">Status</span>
+                    <span role="columnheader">Estado</span>
                     <span role="columnheader">Acción</span>
                   </div>
 
@@ -11992,12 +11959,12 @@ function RegistrationAdminPaymentsWorkspace({
               </article>
               <article>
                 <span>Total pendiente</span>
-                <strong>{formatAdminCurrency(getPendingRegistrationAmount(totals))}</strong>
+                <strong>{totals ? formatAdminCurrency(getPendingRegistrationAmount(totals)) : "—"}</strong>
                 <CreditCard aria-hidden="true" size={24} />
               </article>
             </section>
 
-            <section className="registration-admin-filters" aria-label="Filtros de pagos">
+            <section className="registration-admin-filters admin-event-filters" aria-label="Filtros de pagos">
               <label className="registration-admin-search">
                 <Search aria-hidden="true" size={17} />
                 <input
@@ -12008,7 +11975,7 @@ function RegistrationAdminPaymentsWorkspace({
                 />
               </label>
               <label>
-                <span>Status</span>
+                <span>Estado</span>
                 <select onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
                   <option value="all">Todos</option>
                   {inscriptionOrderStatusOptions.map((option) => (
@@ -12019,39 +11986,29 @@ function RegistrationAdminPaymentsWorkspace({
                 </select>
                 <ChevronDown aria-hidden="true" size={16} />
               </label>
-              <label>
-                <span>Evento</span>
-                <select onChange={(event) => setVenueFilter(event.target.value)} value={venueFilter}>
-                  <option value="all">Todos</option>
-                  {venueLabelOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" size={16} />
-              </label>
-              <label>
-                <span>Tipo de compra</span>
-                <select onChange={(event) => setPurchaseTypeFilter(event.target.value)} value={purchaseTypeFilter}>
-                  <option value="all">Todas</option>
-                  <option value="registration">Inscripción</option>
-                  <option value="releve">Relevé</option>
-                  <option value="shop">Tienda</option>
-                </select>
-                <ChevronDown aria-hidden="true" size={16} />
-              </label>
+              {!isShopSection ? (
+                <label>
+                  <span>Tipo de compra</span>
+                  <select onChange={(event) => setPurchaseTypeFilter(event.target.value)} value={purchaseTypeFilter}>
+                    <option value="all">Todas</option>
+                    <option value="registration">Inscripción</option>
+                    <option value="releve">Relevé</option>
+                    <option value="shop">Tienda</option>
+                  </select>
+                  <ChevronDown aria-hidden="true" size={16} />
+                </label>
+              ) : null}
             </section>
 
             <section className="registration-admin-grid">
               <div className="registration-admin-table-card">
-                <div className="registration-admin-table registration-admin-payments-table" role="table" aria-label="Pagos de inscripción">
+                <div className="registration-admin-table registration-admin-payments-table" role="table" aria-label={isShopSection ? "Pedidos de tienda" : "Pagos de inscripción"}>
                   <div className="registration-admin-table__head" role="row">
                     <span role="columnheader">Orden</span>
                     <span role="columnheader">Comprador</span>
                     <span role="columnheader">Concepto</span>
                     <span role="columnheader">Monto</span>
-                    <span role="columnheader">Status</span>
+                    <span role="columnheader">Estado</span>
                     <span role="columnheader">Acción</span>
                   </div>
 
@@ -12506,9 +12463,9 @@ function RegistrationAdminOrderDetail({
     <section className="registration-admin-detail" aria-label="Detalle de pago">
       <header>
         <div>
-          <span>Orden</span>
+          <span>Pedido</span>
           <h2>{getRegistrationInscriptionPaymentReference(order)}</h2>
-          <p>{getAdminOrderTypeLabel(order)}</p>
+          <p>{getAdminOrderTypeLabel(order)} · {getVenueLabel(order.venue)}</p>
         </div>
         <button className="registration-admin-detail__close" onClick={onClose} type="button" aria-label="Cerrar detalle">
           <X aria-hidden="true" size={18} />
@@ -12627,6 +12584,10 @@ function RegistrationAdminOrderDetail({
       </div>
       <div className="admin-order-view" id="admin-order-data" hidden={detailView !== "data"}>
       <dl>
+        <div>
+          <dt>Sede</dt>
+          <dd>{getVenueLabel(order.venue)}</dd>
+        </div>
         <div>
           <dt>Comprador</dt>
           <dd>{getRegistrationOrderBuyerLabel(order)}</dd>
@@ -12759,22 +12720,26 @@ function RegistrationAdminOrderDetail({
 }
 
 function AdminLookupPanel({
+  readOnly = false,
+  venue,
+  action,
   participants,
   choreographers,
   dances,
   inscriptionOrders,
-  isInternationalAcademy,
   onDeleteRecord,
 }: {
+  readOnly?: boolean;
+  venue?: AcademyVenue;
+  action?: ReactNode;
   participants: RegistrationParticipant[];
   choreographers: RegistrationChoreographer[];
   dances: RegistrationDance[];
   inscriptionOrders: RegistrationInscriptionOrder[];
-  isInternationalAcademy: boolean;
   onDeleteRecord: (recordType: AdminLookupTab, recordId: string) => Promise<void>;
 }) {
-  const { isVenueAcquisitionClosed } = useRegistrationPolicy();
-  const [activeLookupTab, setActiveLookupTab] = useState<AdminLookupTab>("participants");
+  const [activeLookupTab, setActiveLookupTab] = useState<AdminLookupTab>(venue ? "dances" : "participants");
+  const tabs = venue ? adminLookupTabs : adminLookupTabs.filter((tab) => tab.id !== "dances");
   const [deletingRecordKey, setDeletingRecordKey] = useState("");
   const [deleteMessage, setDeleteMessage] = useState("");
   const [deleteError, setDeleteError] = useState("");
@@ -12786,6 +12751,12 @@ function AdminLookupPanel({
     recordTypeLabel: string;
     title: string;
   } | null>(null);
+
+  useEffect(() => {
+    setPendingDelete(null);
+    setDeleteMessage("");
+    setDeleteError("");
+  }, [venue?.eventId]);
 
   const openDeleteConfirmation = (recordType: AdminLookupTab, recordId: string, recordLabel: string) => {
     const recordTypeCopy = {
@@ -12800,7 +12771,7 @@ function AdminLookupPanel({
         title: "Eliminar coreógrafo",
       },
       dances: {
-        description: "Se eliminará permanentemente esta coreografía:",
+        description: `Se eliminará permanentemente la coreografía de ${venue?.city} (${venue?.dates}).`,
         label: "coreografía",
         title: "Eliminar coreografía",
       },
@@ -12841,14 +12812,17 @@ function AdminLookupPanel({
   };
 
   return (
-    <section className="levitate-admin-panel levitate-admin-home__lookup levitate-admin-lookup-panel" aria-label="Consulta de registros">
+    <section className="levitate-admin-panel levitate-admin-home__lookup levitate-admin-lookup-panel" aria-label={venue ? `Registros de ${venue.city}` : "Directorio de la academia"}>
       <div className="levitate-admin-panel__heading">
-        <p>Consulta</p>
-        <h2>Registros guardados</h2>
+        <div>
+          <p>{venue ? venue.dates : "Todas las sedes"}</p>
+          <h2>{venue ? venue.city : "Directorio de la academia"}</h2>
+        </div>
+        {action}
       </div>
 
       <div className="levitate-admin-lookup-tabs" role="tablist" aria-label="Tipo de registro">
-        {adminLookupTabs.map((tab) => (
+        {tabs.map((tab) => (
           <button
             aria-selected={activeLookupTab === tab.id}
             className={activeLookupTab === tab.id ? "is-active" : ""}
@@ -12916,19 +12890,18 @@ function AdminLookupPanel({
         <div className="levitate-admin-lookup-table-scroll">
           <div
             className={`levitate-admin-lookup-table levitate-admin-lookup-table--participants${
-              isInternationalAcademy ? " levitate-admin-lookup-table--participants-international" : ""
+              venue ? " is-event" : " is-directory"
             }`}
             role="table"
             aria-label="Participantes registrados"
           >
             <span role="columnheader">Participante</span>
             <span role="columnheader">CURP / Documento</span>
-            <span role="columnheader">División</span>
-            <span role="columnheader">Edad</span>
-            {!isInternationalAcademy ? <span role="columnheader">Pago</span> : null}
-            <span role="columnheader">Acciones</span>
+            <span role="columnheader">{venue ? "División" : "Nacimiento"}</span>
+            <span role="columnheader">{venue ? "Edad" : "Talla"}</span>
+            <span role="columnheader">{venue ? "Pago" : "Acciones"}</span>
             {participants.map((participant) => {
-              const isPaid = !isInternationalAcademy && isParticipantInscriptionPaid(participant, inscriptionOrders);
+              const paymentLabel = venue ? getAcademyPaymentLabel(participant, dances, inscriptionOrders) : "";
               const divisionLabel = getProgramDivisionLabel(participant.division);
               const compactDivisionLabel = divisionLabel.split(":")[0];
               const recordKey = `participants:${participant.id}`;
@@ -12940,31 +12913,32 @@ function AdminLookupPanel({
                     <strong>{participant.curp}</strong>
                     {participant.isInternational ? <small>Internacional</small> : null}
                   </span>
-                  <span role="cell" title={divisionLabel}>
-                    {compactDivisionLabel}
+                  <span role="cell" data-label={venue ? "División" : "Nacimiento"} title={venue ? divisionLabel : undefined}>
+                    {venue ? compactDivisionLabel : participant.birthDate?.split("-").reverse().join("/") || "Sin fecha"}
                   </span>
-                  <span role="cell">{participant.age || "Sin edad"}</span>
-                  {!isInternationalAcademy ? (
-                    <span className={`levitate-admin-payment-badge${isPaid ? " is-paid" : ""}`} role="cell">
-                      {isPaid ? "Pagado" : "Falta pagar"}
+                  <span role="cell" data-label={venue ? "Edad" : "Talla"}>{venue ? participant.age ?? "Sin edad" : getOptionLabel(shirtSizes, participant.shirtSize)}</span>
+                  {venue ? (
+                    <span className={`levitate-admin-payment-badge${paymentLabel === "Pagado" ? " is-paid" : ""}`} role="cell">
+                      {paymentLabel}
                     </span>
-                  ) : null}
-                  <span className="levitate-admin-lookup-table__actions" role="cell">
-                    <button
-                      aria-label={`Eliminar participante ${participant.fullName}`}
-                      className="levitate-admin-lookup-delete-button"
-                      disabled={deletingRecordKey === recordKey}
-                      onClick={() => openDeleteConfirmation("participants", participant.id, participant.fullName)}
-                      title="Eliminar participante"
-                      type="button"
-                    >
-                      <Trash2 aria-hidden="true" size={17} />
-                    </button>
-                  </span>
+                  ) : (
+                    <span className="levitate-admin-lookup-table__actions" role="cell">
+                      <button
+                        aria-label={`Eliminar participante ${participant.fullName}`}
+                        className="levitate-admin-lookup-delete-button"
+                        disabled={deletingRecordKey === recordKey}
+                        onClick={() => openDeleteConfirmation("participants", participant.id, participant.fullName)}
+                        title="Eliminar participante"
+                        type="button"
+                      >
+                        <Trash2 aria-hidden="true" size={17} />
+                      </button>
+                    </span>
+                  )}
                 </div>
               );
             })}
-            {participants.length === 0 ? <p className="levitate-admin-empty-state">Todavía no hay participantes registrados.</p> : null}
+            {participants.length === 0 ? <p className="levitate-admin-empty-state">{venue ? "Aún no hay participantes en las coreografías de esta sede." : "Todavía no hay participantes registrados."}</p> : null}
           </div>
         </div>
       ) : null}
@@ -12972,7 +12946,7 @@ function AdminLookupPanel({
       {activeLookupTab === "choreographers" ? (
         <div className="levitate-admin-lookup-table-scroll">
           <div
-            className="levitate-admin-lookup-table levitate-admin-lookup-table--choreographers"
+            className={`levitate-admin-lookup-table levitate-admin-lookup-table--choreographers${venue ? " is-event" : ""}`}
             role="table"
             aria-label="Coreógrafos registrados"
           >
@@ -12980,32 +12954,34 @@ function AdminLookupPanel({
             <span role="columnheader">Teléfono</span>
             <span role="columnheader">Talla</span>
             <span role="columnheader">Maestro Relevé</span>
-            <span role="columnheader">Acciones</span>
+            {!venue ? <span role="columnheader">Acciones</span> : null}
             {choreographers.map((choreographer) => {
               const recordKey = `choreographers:${choreographer.id}`;
 
               return (
                 <div className="levitate-admin-lookup-table__row" role="row" key={choreographer.id}>
                   <span role="cell">{choreographer.fullName}</span>
-                  <span role="cell">{choreographer.phone || "Sin teléfono"}</span>
-                  <span role="cell">{getOptionLabel(shirtSizes, choreographer.shirtSize)}</span>
-                  <span role="cell">{choreographer.isReleveTeacher ? "Sí" : "No"}</span>
-                  <span className="levitate-admin-lookup-table__actions" role="cell">
-                    <button
-                      aria-label={`Eliminar coreógrafo ${choreographer.fullName}`}
-                      className="levitate-admin-lookup-delete-button"
-                      disabled={deletingRecordKey === recordKey}
-                      onClick={() => openDeleteConfirmation("choreographers", choreographer.id, choreographer.fullName)}
-                      title="Eliminar coreógrafo"
-                      type="button"
-                    >
-                      <Trash2 aria-hidden="true" size={17} />
-                    </button>
-                  </span>
+                  <span role="cell" data-label="Teléfono">{choreographer.phone || "Sin teléfono"}</span>
+                  <span role="cell" data-label="Talla">{getOptionLabel(shirtSizes, choreographer.shirtSize)}</span>
+                  <span role="cell" data-label="Maestro Relevé">{choreographer.isReleveTeacher ? "Sí" : "No"}</span>
+                  {!venue ? (
+                    <span className="levitate-admin-lookup-table__actions" role="cell">
+                      <button
+                        aria-label={`Eliminar coreógrafo ${choreographer.fullName}`}
+                        className="levitate-admin-lookup-delete-button"
+                        disabled={deletingRecordKey === recordKey}
+                        onClick={() => openDeleteConfirmation("choreographers", choreographer.id, choreographer.fullName)}
+                        title="Eliminar coreógrafo"
+                        type="button"
+                      >
+                        <Trash2 aria-hidden="true" size={17} />
+                      </button>
+                    </span>
+                  ) : null}
                 </div>
               );
             })}
-            {choreographers.length === 0 ? <p className="levitate-admin-empty-state">Todavía no hay coreógrafos registrados.</p> : null}
+            {choreographers.length === 0 ? <p className="levitate-admin-empty-state">{venue ? "Aún no hay coreógrafos en las coreografías de esta sede." : "Todavía no hay coreógrafos registrados."}</p> : null}
           </div>
         </div>
       ) : null}
@@ -13027,23 +13003,22 @@ function AdminLookupPanel({
               const compactDivisionLabel = divisionLabel.split(":")[0] || "Sin división";
               const participantNames = dance.participants.map((participant) => participant.fullName).join(", ");
               const recordKey = `dances:${dance.id}`;
-              const isDanceClosed = isVenueAcquisitionClosed(dance.venue);
 
               return (
                 <div className="levitate-admin-lookup-table__row" role="row" key={dance.id}>
                   <span role="cell">{dance.title}</span>
-                  <span role="cell">{getDanceSubgenreLabel(dance)}</span>
-                  <span role="cell">{isReleve ? "Relevé" : getOptionLabel(categoryOptions, dance.category)}</span>
-                  <span role="cell" title={divisionLabel}>{compactDivisionLabel}</span>
-                  <span role="cell">{isReleve ? "No aplica" : getDanceLevelLabel(dance.level)}</span>
-                  <span role="cell">{isReleve ? "Registro Relevé" : participantNames || "Sin participantes"}</span>
+                  <span role="cell" data-label="Género">{getDanceSubgenreLabel(dance)}</span>
+                  <span role="cell" data-label="Categoría">{isReleve ? "Relevé" : getOptionLabel(categoryOptions, dance.category)}</span>
+                  <span role="cell" data-label="División" title={divisionLabel}>{compactDivisionLabel}</span>
+                  <span role="cell" data-label="Nivel">{isReleve ? "No aplica" : getDanceLevelLabel(dance.level)}</span>
+                  <span role="cell" data-label="Participantes">{isReleve ? "Registro Relevé" : participantNames || "Sin participantes"}</span>
                   <span className="levitate-admin-lookup-table__actions" role="cell">
                     <button
                       aria-label={`Eliminar coreografía ${dance.title}`}
                       className="levitate-admin-lookup-delete-button"
-                      disabled={isDanceClosed || deletingRecordKey === recordKey}
+                      disabled={readOnly || deletingRecordKey === recordKey}
                       onClick={() => openDeleteConfirmation("dances", dance.id, dance.title)}
-                      title={isDanceClosed ? "La edición de esta sede concluyó" : "Eliminar coreografía"}
+                      title={readOnly ? "La edición de esta sede concluyó" : "Eliminar coreografía"}
                       type="button"
                     >
                       <Trash2 aria-hidden="true" size={17} />
@@ -13052,7 +13027,7 @@ function AdminLookupPanel({
                 </div>
               );
             })}
-            {dances.length === 0 ? <p className="levitate-admin-empty-state">Todavía no hay coreografías registradas.</p> : null}
+            {dances.length === 0 ? <p className="levitate-admin-empty-state">Aún no hay coreografías registradas en {venue?.city}.</p> : null}
           </div>
         </div>
       ) : null}
@@ -13060,42 +13035,104 @@ function AdminLookupPanel({
   );
 }
 
-function AdminWelcomePanel({
-  academyName,
-  participants,
-  choreographers,
-  dances,
-  inscriptionOrders,
-  isInternationalAcademy,
-  onDeleteRecord,
-}: {
-  academyName: string;
+type AcademyRecords = {
   participants: RegistrationParticipant[];
   choreographers: RegistrationChoreographer[];
   dances: RegistrationDance[];
   inscriptionOrders: RegistrationInscriptionOrder[];
-  isInternationalAcademy: boolean;
+};
+
+function AcademyVenuePicker({
+  registration,
+  records,
+  compact = false,
+}: {
+  registration: AcademyRegistration;
+  records: AcademyRecords;
+  compact?: boolean;
+}) {
+  const { selected, options, setSelectedVenue } = registration;
+
+  return (
+    <section className={`academy-venues${compact ? " is-compact" : ""}`} aria-label="Sede de competencia">
+      <h2 className="academy-venues__heading">{compact ? "Sede" : "Inscripciones · Primavera 2027"}</h2>
+      <div className="academy-venues__choices">
+        {options.map((venue) => {
+          const counts = compact ? null : getAcademyEventRecords(venue.eventId, records);
+          const active = selected.eventId === venue.eventId;
+          return (
+            <button
+              aria-pressed={active}
+              key={venue.value}
+              onClick={() => setSelectedVenue(venue.value)}
+              type="button"
+            >
+              <strong>{venue.city}</strong>
+              {active ? <CheckCircle2 aria-hidden="true" size={21} /> : null}
+              {counts ? (
+                <>
+                  <span className="academy-venues__date">{venue.dates}</span>
+                  <span className={`academy-venues__status${venue.disabled ? " is-closed" : ""}`}>
+                    {venue.closure || "Inscripciones abiertas"}
+                  </span>
+                  <span className="academy-venues__totals">
+                    {counts.dances.length} {counts.dances.length === 1 ? "coreografía" : "coreografías"} ·{" "}
+                    {counts.participants.length} {counts.participants.length === 1 ? "participante" : "participantes"}
+                  </span>
+                </>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function AdminWelcomePanel({
+  registration,
+  onScreenChange,
+  academyName,
+  records,
+  eventRecords,
+  onDeleteRecord,
+}: {
+  registration: AcademyRegistration;
+  onScreenChange: (screen: AdminScreenId) => void;
+  academyName: string;
+  records: AcademyRecords;
+  eventRecords: AcademyRecords;
   onDeleteRecord: (recordType: AdminLookupTab, recordId: string) => Promise<void>;
 }) {
+  const nextScreen = !records.choreographers.length ? "choreographers" : !records.participants.length ? "participants" : "dance";
+  const action = adminMenuItems.find((item) => item.screen === nextScreen)?.label;
+  const { selected } = registration;
+
   return (
     <section className="levitate-admin-home">
       <div className="levitate-admin-home__intro">
         <h1>¡Hola, {academyName}!</h1>
       </div>
-
+      <AcademyVenuePicker registration={registration} records={records} />
       <AdminLookupPanel
-        choreographers={choreographers}
-        dances={dances}
-        inscriptionOrders={inscriptionOrders}
-        isInternationalAcademy={isInternationalAcademy}
+        venue={selected}
+        readOnly={registration.readOnly}
+        {...eventRecords}
+        participants={eventRecords.participants.map((person) => getParticipantClassificationForVenue(person, selected.value))}
+        action={!selected.disabled ? (
+          <button className="levitate-admin-save" onClick={() => onScreenChange(nextScreen)} type="button">
+            <Plus aria-hidden="true" size={17} /> {action}
+          </button>
+        ) : null}
         onDeleteRecord={onDeleteRecord}
-        participants={participants}
       />
     </section>
   );
 }
 
 function getAdminScreen({
+  registration,
+  onScreenChange,
   screen,
   session,
   participants,
@@ -13108,6 +13145,8 @@ function getAdminScreen({
   onOrderUpdated,
   onDeleteRecord,
 }: {
+  registration: AcademyRegistration;
+  onScreenChange: (screen: AdminScreenId) => void;
   screen: AdminScreenId;
   session: RegistrationSession;
   participants: RegistrationParticipant[];
@@ -13120,6 +13159,25 @@ function getAdminScreen({
   onOrderUpdated: (order: RegistrationInscriptionOrder) => void;
   onDeleteRecord: (recordType: AdminLookupTab, recordId: string) => Promise<void>;
 }) {
+  const records = { participants, choreographers, dances, inscriptionOrders };
+  const { selected: current } = registration;
+  const eventRecords = getAcademyEventRecords(current.eventId, records);
+
+  if (screen === "directory") {
+    return (
+      <AdminLookupPanel
+        {...records}
+        action={
+          <div className="academy-directory-actions">
+            <button type="button" onClick={() => onScreenChange("participants")}><Plus aria-hidden="true" size={16} /> Participante</button>
+            <button type="button" onClick={() => onScreenChange("choreographers")}><Plus aria-hidden="true" size={16} /> Coreógrafo</button>
+          </div>
+        }
+        onDeleteRecord={onDeleteRecord}
+      />
+    );
+  }
+
   if (screen === "choreographers") {
     return (
       <ChoreographerRegistrationPanel
@@ -13132,6 +13190,7 @@ function getAdminScreen({
   if (screen === "participants") {
     return (
       <ParticipantRegistrationPanel
+        registration={registration}
         isAcademyInternational={session.academy.originType === "international"}
         onParticipantCreated={onParticipantCreated}
       />
@@ -13141,6 +13200,7 @@ function getAdminScreen({
   if (screen === "dance") {
     return (
       <DanceRegistrationPanel
+        registration={registration}
         choreographers={choreographers}
         onDanceCreated={onDanceCreated}
         participants={participants}
@@ -13151,52 +13211,58 @@ function getAdminScreen({
   if (screen === "releve") {
     return (
       <ReleveRegistrationPanel
+        registration={registration}
         choreographers={choreographers}
-        dances={dances}
+        dances={eventRecords.dances}
         onDanceCreated={onDanceCreated}
       />
     );
   }
 
-  if (screen === "music") {
-    return <MusicUploadPanel academyName={session.academy.name} dances={dances} onDanceUpdated={onDanceCreated} />;
-  }
-
-  if (screen === "feedback") {
-    return <FeedbackPanel dances={dances} />;
-  }
-
-  if (screen === "payments") {
-    if (session.academy.originType === "international") {
-      return (
-        <AcademyInternationalPaymentsPanel
-          onOrderUpdated={onOrderUpdated}
-          orders={inscriptionOrders}
-          participants={participants}
-        />
-      );
-    }
-
+  if (screen === "music" || screen === "feedback" || screen === "payments") {
+    const key = current.eventId;
     return (
-      <AcademyMexicoPaymentsPanel academyName={session.academy.name} participants={participants} />
+      <>
+        <AcademyVenuePicker registration={registration} records={records} compact />
+        {screen === "music" ? (
+          <MusicUploadPanel key={key} academyName={session.academy.name} dances={eventRecords.dances} onDanceUpdated={onDanceCreated} />
+        ) : screen === "feedback" ? (
+          <FeedbackPanel key={key} dances={eventRecords.dances} />
+        ) : session.academy.originType === "international" ? (
+          <AcademyInternationalPaymentsPanel
+            key={key}
+            venue={current}
+            readOnly={registration.readOnly}
+            onOrderUpdated={onOrderUpdated}
+            orders={eventRecords.inscriptionOrders}
+            participants={eventRecords.participants}
+          />
+        ) : (
+          <AcademyMexicoPaymentsPanel
+            key={key}
+            venue={current}
+            academyName={session.academy.name}
+            participants={eventRecords.participants}
+          />
+        )}
+      </>
     );
   }
 
   return (
     <AdminWelcomePanel
+      registration={registration}
+      onScreenChange={onScreenChange}
       academyName={session.academy.name}
-      choreographers={choreographers}
-      dances={dances}
-      inscriptionOrders={inscriptionOrders}
-      isInternationalAcademy={session.academy.originType === "international"}
+      records={records}
+      eventRecords={eventRecords}
       onDeleteRecord={onDeleteRecord}
-      participants={participants}
     />
   );
 }
 
 export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialScreen?: AdminScreenId }) {
-  const { policy } = useRegistrationPolicy();
+  const registration = useAcademyRegistration();
   const [activeScreen, setActiveScreen] = useState<AdminScreenId>(initialScreen);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -13286,6 +13352,7 @@ export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialS
     setInscriptionOrders([]);
     setIsMobileMenuOpen(false);
     setActiveScreen("home");
+    registration.setSelectedVenue(academyRegistrationVenues[0].value);
   };
 
   const handleParticipantCreated = (participant: RegistrationParticipant) => {
@@ -13372,11 +13439,10 @@ export function LevitateRegistrationRoute({ initialScreen = "home" }: { initialS
         <AdminTopBrand />
         <div className="levitate-admin-rule" aria-hidden="true" />
         <div className="levitate-admin-workspace__content">
-          {(policy.pausedVenues.length > 0 || policy.temporaryOpeningActive) && activeScreen !== "dance" && activeScreen !== "releve" ? (
-            <AdminStatusMessage message={policy.message} />
-          ) : null}
           {isLoadingData ? <AdminStatusMessage message="Actualizando registros..." /> : null}
           {getAdminScreen({
+            registration,
+            onScreenChange: handleScreenChange,
             screen: activeScreen,
             session,
             participants,
@@ -13452,9 +13518,10 @@ export function LevitateAuthRoute() {
 }
 
 export function LevitateParticipantRegistrationScreen() {
+  const registration = useAcademyRegistration();
   return (
     <RegistrationPageScaffold>
-      <ParticipantRegistrationPanel isAcademyInternational={false} onParticipantCreated={() => undefined} />
+      <ParticipantRegistrationPanel registration={registration} isAcademyInternational={false} onParticipantCreated={() => undefined} />
     </RegistrationPageScaffold>
   );
 }
@@ -13468,9 +13535,11 @@ export function LevitateChoreographerRegistrationScreen() {
 }
 
 export function LevitateDanceRegistrationScreen() {
+  const registration = useAcademyRegistration();
   return (
     <RegistrationPageScaffold>
       <DanceRegistrationPanel
+        registration={registration}
         choreographers={[]}
         onDanceCreated={() => undefined}
         participants={[]}

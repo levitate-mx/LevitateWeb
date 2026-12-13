@@ -82,6 +82,7 @@ type ReportOrder = {
   concept: string;
 };
 export type AcademyPendingSources = {
+  selectedVenue?: string;
   academy: {
     id: string;
     name: string;
@@ -141,7 +142,7 @@ function describeOrder(order: ReportOrder) {
 
 export function buildAcademyPendingReport(
   source: AcademyPendingSources,
-  venue = "all",
+  venue = source.selectedVenue || "all",
 ): AcademyPendingReport {
   // Never associate different academies by display name or by CURP alone.
   const participants = source.participants.filter(

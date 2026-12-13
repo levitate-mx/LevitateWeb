@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Music2,
   Search,
+  ShoppingBag,
   Users,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -27,6 +28,7 @@ import {
 } from "./adminWorkQueueData";
 
 type HomeProps = {
+  edition: string;
   name: string;
   isLoading: boolean;
   hasError: boolean;
@@ -41,6 +43,7 @@ type HomeProps = {
 };
 
 export function AdminWorkspaceHome({
+  edition,
   name,
   isLoading,
   hasError,
@@ -91,12 +94,12 @@ export function AdminWorkspaceHome({
           </h1>
         </div>
         <span className="admin-home__season">
-          <span /> Administración Levitate
+          <span /> {edition}
         </span>
       </header>
       <section
         className="admin-home__stats"
-        aria-label="Resumen de todos los registros"
+        aria-label={`Resumen de ${edition}`}
       >
         {stats.map(({ label, value, icon: Icon, section }) => (
           <button
@@ -217,6 +220,11 @@ export function AdminWorkspaceHome({
               </span>
               <ChevronRight size={16} />
             </button>
+            <button onClick={() => onNavigate("shop")} type="button">
+              <ShoppingBag size={18} />
+              <span>Pedidos de tienda<small>Boletos, foto y video</small></span>
+              <ChevronRight size={16} />
+            </button>
             <button onClick={() => onNavigate("tickets")} type="button">
               <CheckCheck size={18} />
               <span>
@@ -232,10 +240,6 @@ export function AdminWorkspaceHome({
           </section>
         </aside>
       </div>
-      <p className="admin-home__scope">
-        Resumen de todas las sedes. Abre cada sección para filtrar y consultar
-        el detalle.
-      </p>
       {ticketSalesPanel}
     </div>
   );

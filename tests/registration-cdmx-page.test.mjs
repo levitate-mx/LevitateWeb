@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
+import registrationPolicy from "../shared/registration-policy.json" with { type: "json" };
+import { getAcademyRegistrationOptions } from "../src/components/admin/academyRegistration.ts";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -47,17 +49,24 @@ test("CDMX publishes the confirmed Nuevo Teatro Silvia Pinal venue and open acad
 });
 
 test("CDMX 2027 is a separate registration edition without relabeling CDMX 2026 history", async () => {
-  const [admin, inscription, participantAdmin, shop, worker] = await Promise.all([
-    source("../src/components/admin/RegistrationScreens.tsx"),
+  const [inscription, participantAdmin, shop, worker] = await Promise.all([
     source("../src/components/inscripciones/InscripcionesPage.tsx"),
     source("../src/components/participant-admin/ParticipantAdminPage.tsx"),
     source("../src/components/shop/ShopPage.tsx"),
     source("../worker/index.js"),
   ]);
 
-  assert.match(admin, /\{ value: "cdmx-2027", label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027" \}/);
-  assert.match(admin, /"cdmx-2027": "2027-04-16"/);
-  assert.match(admin, /"cdmx-2027": "Inscripciones abiertas"/);
+  const options = getAcademyRegistrationOptions(registrationPolicy);
+  assert.deepEqual(options.find((option) => option.value === "cdmx-2027"), {
+    value: "cdmx-2027",
+    eventId: "cdmx-2027",
+    city: "CDMX",
+    dates: "16, 17 y 18 de abril de 2027",
+    startDate: "2027-04-16",
+    label: "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027",
+    disabled: false,
+    closure: "",
+  });
   for (const content of [inscription, shop, worker]) {
     assert.match(content, /cdmx: "CDMX - 29 \/31 mayo 2026"/);
     assert.match(content, /"cdmx-2027": "CDMX · Nuevo Teatro Silvia Pinal - 16, 17 y 18 de abril 2027"/);
@@ -70,4 +79,30 @@ test("CDMX 2027 is a separate registration edition without relabeling CDMX 2026 
   assert.match(worker, /registrationCdmx2027InscriptionPresaleEndsAt = Date\.parse\("2027-03-11T06:00:00\.000Z"\)/);
   assert.match(worker, /eventId === "cdmx-2027"/);
   assert.match(worker, /cdmx-2027/);
+});
+
+test("a pause or a final closure affects only its own academy registration option", () => {
+  const [orizaba, cdmx] = getAcademyRegistrationOptions(registrationPolicy);
+  const pausedCdmx = {
+    ...cdmx,
+    disabled: true,
+    closure: "Registro de coreografías pausado",
+    label: "CDMX · Registro de coreografías pausado",
+  };
+  const closedOrizaba = {
+    ...orizaba,
+    disabled: true,
+    closure: "Inscripciones cerradas",
+    label: "Orizaba · Inscripciones cerradas",
+  };
+  const pausedVenues = [...registrationPolicy.pausedVenues, "cdmx-2027"];
+  const acquisitionsClosedVenues = [...registrationPolicy.acquisitionsClosedVenues, "veracruz"];
+  assert.deepEqual(getAcademyRegistrationOptions({ ...registrationPolicy, pausedVenues }), [orizaba, pausedCdmx]);
+  assert.deepEqual(getAcademyRegistrationOptions({ ...registrationPolicy, acquisitionsClosedVenues }), [closedOrizaba, cdmx]);
+  assert.deepEqual(
+    getAcademyRegistrationOptions({ pausedVenues: [...pausedVenues, "veracruz"], acquisitionsClosedVenues }),
+    [closedOrizaba, pausedCdmx],
+    "a final closure overrides a simultaneous pause, even when both venues are unavailable",
+  );
+  assert.deepEqual(getAcademyRegistrationOptions(registrationPolicy), [orizaba, cdmx]);
 });

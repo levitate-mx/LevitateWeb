@@ -1478,7 +1478,7 @@ async function handleRegistrationBootstrap(request, env) {
       participants: await getRegistrationParticipants(db, academyId),
       choreographers: await getRegistrationChoreographers(db, academyId),
       dances: await getRegistrationDances(db, academyId),
-      inscriptionOrders: await getRegistrationInscriptionOrders(db, academyId),
+      inscriptionOrders: await getRegistrationInscriptionOrders(db, academyId, { currentOnly: true }),
     });
   } catch (error) {
     return sendRegistrationError(error);
@@ -1646,6 +1646,30 @@ async function handleRegistrationAdminWorkshops(request, env, action) {
   }
 }
 
+function getAcademyInscriptionEvent(body, access) {
+  if (body.eventId === undefined) return null;
+  if (access.scope !== "academy") {
+    throwHttpError("registration_inscription_lookup_forbidden", "Solo la academia puede seleccionar una edición.", 403);
+  }
+  const identifier = normalizeCurp(body.curp);
+  if (access.session.academy.originType === "international") {
+    if (identifier.length < 3 || normalizeRegistrationDocument(identifier) !== identifier) {
+      throwHttpError("invalid_registration_identifier", "Ingresa un número de documento válido.", 400);
+    }
+  } else if (identifier.length !== 18) {
+    throwHttpError("invalid_curp", "La CURP debe tener 18 caracteres", 400);
+  }
+  return requireActiveAcademyEvent(body.eventId);
+}
+
+function requireActiveAcademyEvent(eventId) {
+  const event = requireRegistrationEvent(eventId);
+  if (!isRegistrationEventCurrentOrFuture(event.id)) {
+    throwHttpError("registration_acquisitions_closed", "Esta edición ha concluido.", 403);
+  }
+  return event;
+}
+
 async function handleRegistrationInscriptionLookup(request, env) {
   try {
     assertMethod(request, ["POST"]);
@@ -1654,7 +1678,7 @@ async function handleRegistrationInscriptionLookup(request, env) {
     const body = await readJsonBody(request);
     const curp = normalizeCurp(requireString(body.curp, "curp"));
 
-    if (curp.length !== 18) {
+    if (body.eventId === undefined && curp.length !== 18) {
       throwHttpError("invalid_curp", "La CURP debe tener 18 caracteres", 400);
     }
 
@@ -1662,6 +1686,7 @@ async function handleRegistrationInscriptionLookup(request, env) {
 
     const lookup = await getRegistrationInscriptionLookup(db, curp, {
       academyId: access.scope === "academy" ? access.session.academy.id : null,
+      event: getAcademyInscriptionEvent(body, access),
       orderId: optionalString(body.orderId),
       acquisitionsClosedVenues: getRegistrationPolicy(env).acquisitionsClosedVenues,
     });
@@ -1706,6 +1731,9 @@ async function handleRegistrationInscriptionOrder(request, env) {
     assertRegistrationLookupIdentifier(curp);
 
     const access = await requireRegistrationInscriptionLookupAccess({ db, request, curp });
+    const event = getAcademyInscriptionEvent(body, access);
+    const { acquisitionsClosedVenues } = getRegistrationPolicy(env);
+    if (event) assertRegistrationAcquisitionOpen(event.venueKey, acquisitionsClosedVenues);
 
     const buyerPhoneContact =
       access.scope === "academy" && access.session.academy.originType === "international"
@@ -1713,7 +1741,8 @@ async function handleRegistrationInscriptionOrder(request, env) {
         : getRegistrationBuyerPhoneContact(body);
     const lookup = await createOrUpdateRegistrationInscriptionOrder(db, curp, buyerPhoneContact, {
       academyId: access.scope === "academy" ? access.session.academy.id : null,
-      acquisitionsClosedVenues: getRegistrationPolicy(env).acquisitionsClosedVenues,
+      event,
+      acquisitionsClosedVenues,
     });
     return sendJson(
       {
@@ -2090,7 +2119,7 @@ async function handleRegistrationInscriptionOrders(request, env) {
 
     const db = getDb(env);
     const session = await requireRegistrationAcademy(request, db);
-    const orders = await getRegistrationInscriptionOrders(db, session.academy.id);
+    const orders = await getRegistrationInscriptionOrders(db, session.academy.id, { currentOnly: true });
 
     return sendJson({ orders });
   } catch (error) {
@@ -2103,6 +2132,8 @@ async function handleRegistrationReleveOrders(request, env) {
     assertMethod(request, ["POST"]);
     const db = getDb(env);
     const session = await requireRegistrationAcademy(request, db);
+    const body = request.body ? await readJsonBody(request) : {};
+    const event = body?.eventId === undefined ? null : requireActiveAcademyEvent(body.eventId);
     const { results: dances = [] } = await db
       .prepare("SELECT * FROM registration_dances WHERE academy_id = ? AND is_releve = 1 ORDER BY created_at DESC")
       .bind(session.academy.id)
@@ -2111,6 +2142,7 @@ async function handleRegistrationReleveOrders(request, env) {
     const orders = [];
     const acquisitionsClosedVenues = getRegistrationPolicy(env).acquisitionsClosedVenues;
     for (const dance of dances) {
+      if (event && getRegistrationDanceEventId(dance) !== event.id) continue;
       const order = await ensureRegistrationReleveOrder(db, dance, session.academy, {
         allowCreate: !acquisitionsClosedVenues.includes(getRegistrationDanceVenueKey(dance)),
       });
@@ -4439,11 +4471,20 @@ async function getRegistrationStudentState(db, user) {
   };
 }
 
+function inscriptionOrderMatchesEvent(order, event) {
+  if (getRegistrationDanceEventId(order) !== event.id) return false;
+  return parseRegistrationOrderLineItems(order.line_items_json).every((line) =>
+    (!line.eventId || line.eventId === event.id) && (!line.venue || line.venue === event.venueKey));
+}
+
 async function getRegistrationInscriptionLookup(
   db,
   curp,
-  { academyId = null, orderId = "", acquisitionsClosedVenues = [] } = {},
+  { academyId = null, event = null, orderId = "", acquisitionsClosedVenues = [] } = {},
 ) {
+  const eventClosed = Boolean(event && (
+    acquisitionsClosedVenues.includes(event.venueKey) || !isRegistrationEventCurrentOrFuture(event.id)
+  ));
   const academyFilter = academyId ? "AND registration_participants.academy_id = ?" : "";
   const lookupBindings = academyId ? [curp, academyId] : [curp];
   const { results: registrationRows = [] } = await db
@@ -4525,14 +4566,17 @@ async function getRegistrationInscriptionLookup(
     .bind(...lookupBindings)
     .all();
   const dancesWithParticipants = await attachRegistrationDanceParticipants(db, danceRows);
-  const allLines = buildRegistrationInscriptionLines(dancesWithParticipants, { isInternational });
+  // Keep pricing positions and courtesy places identical to the unfiltered checkout.
+  const pricedLines = buildRegistrationInscriptionLines(dancesWithParticipants, { isInternational });
+  const allLines = event ? pricedLines.filter((line) => line.eventId === event.id) : pricedLines;
   if (orderId) {
     let selectedOrder = await getRegistrationInscriptionOrderRecordByIdAndCurp(db, orderId, curp);
-    if (academyId && selectedOrder.academy_id !== academyId) {
+    if ((academyId && selectedOrder.academy_id !== academyId)
+      || (event && !inscriptionOrderMatchesEvent(selectedOrder, event))) {
       throwHttpError("registration_inscription_lookup_forbidden", "No tienes acceso a esa inscripción", 403);
     }
     let selectedLines = parseRegistrationOrderLineItems(selectedOrder.line_items_json);
-    const acquisitionClosed = getRegistrationLineVenues(selectedLines, getRegistrationDanceVenueKey(selectedOrder))
+    const acquisitionClosed = eventClosed || getRegistrationLineVenues(selectedLines, getRegistrationDanceVenueKey(selectedOrder))
       .some((venue) => acquisitionsClosedVenues.includes(venue));
     if (!acquisitionClosed) {
       selectedOrder = await refreshRegistrationOrdinaryInscriptionPrice(db, selectedOrder);
@@ -4568,8 +4612,9 @@ async function getRegistrationInscriptionLookup(
     };
   }
   const primaryRegistration = registrationRows[0];
-  const orders = await getRegistrationInscriptionOrdersByParticipant(db, curp, primaryRegistration.academy_id);
-  const orderHasClosedAcquisition = (candidate) => getRegistrationLineVenues(
+  const participantOrders = await getRegistrationInscriptionOrdersByParticipant(db, curp, primaryRegistration.academy_id);
+  const orders = event ? participantOrders.filter((order) => inscriptionOrderMatchesEvent(order, event)) : participantOrders;
+  const orderHasClosedAcquisition = (candidate) => eventClosed || getRegistrationLineVenues(
     parseRegistrationOrderLineItems(candidate.line_items_json),
     getRegistrationDanceVenueKey(candidate),
   ).some((venue) => acquisitionsClosedVenues.includes(venue));
@@ -4599,12 +4644,12 @@ async function getRegistrationInscriptionLookup(
     ))[0] || "";
   const unpaidLines = activeUnpaidLines.filter((line) => line.eventId === selectedActiveEventId);
   const closedUnpaidLines = allUnpaidLines.filter((line) => acquisitionsClosedVenues.includes(line.venue));
-  const primaryVenue =
+  const primaryVenue = event?.venueKey ||
     (openOrder && getRegistrationDanceVenueKey(openOrder)) || unpaidLines[0]?.venue
     || (closedOpenOrder && getRegistrationDanceVenueKey(closedOpenOrder))
     || (paidOrder && getRegistrationDanceVenueKey(paidOrder))
     || allLines[0]?.venue || getRegistrationDanceVenueKey(danceRows[0]) || defaultRegistrationEventVenue;
-  const primaryEventId = selectedActiveEventId
+  const primaryEventId = event?.id || selectedActiveEventId
     || getRegistrationDanceEventId(closedOpenOrder)
     || getRegistrationDanceEventId(paidOrder)
     || closedUnpaidLines[0]?.eventId
@@ -4616,8 +4661,8 @@ async function getRegistrationInscriptionLookup(
   });
   let lines = unpaidLines;
   let order = openOrder;
-  let reference = openOrder?.reference || getNextRegistrationInscriptionReference(baseReference, orders);
-  let acquisitionClosed = false;
+  let reference = openOrder?.reference || getNextRegistrationInscriptionReference(baseReference, participantOrders);
+  let acquisitionClosed = eventClosed;
 
   if (openOrder?.status === "payment_reported") {
     lines = parseRegistrationOrderLineItems(openOrder.line_items_json);
@@ -4633,6 +4678,18 @@ async function getRegistrationInscriptionLookup(
     acquisitionClosed = orderHasClosedAcquisition(paidOrder);
   } else if (!openOrder && unpaidLines.length === 0 && closedUnpaidLines.length > 0) {
     acquisitionClosed = true;
+  }
+
+  // References are unique across academies. Two academies may own a registration
+  // for the same participant, so skip occupied suffixes without fetching other order details.
+  if (event && !order && !acquisitionClosed && lines.length > 0) {
+    const { results: occupied } = await db.prepare(`
+      SELECT reference FROM registration_inscription_orders
+      WHERE (reference = ? OR reference LIKE ?) AND (academy_id IS NOT ? OR curp <> ?)
+    `).bind(baseReference, `${baseReference}-%`, primaryRegistration.academy_id, curp).all();
+    if (occupied.some((row) => row.reference.toUpperCase() === reference.toUpperCase())) {
+      reference = getNextRegistrationInscriptionReference(baseReference, [...participantOrders, ...occupied]);
+    }
   }
 
   const subtotal = order?.status === "payment_reported" || order?.status === "paid"
@@ -4670,9 +4727,9 @@ async function createOrUpdateRegistrationInscriptionOrder(
   db,
   curp,
   buyerPhoneContact = null,
-  { academyId = null, skipEmpty = false, acquisitionsClosedVenues = [] } = {},
+  { academyId = null, event = null, skipEmpty = false, acquisitionsClosedVenues = [] } = {},
 ) {
-  const lookup = await getRegistrationInscriptionLookup(db, curp, { academyId, acquisitionsClosedVenues });
+  const lookup = await getRegistrationInscriptionLookup(db, curp, { academyId, event, acquisitionsClosedVenues });
 
   if (lookup.acquisitionClosed) {
     const closedVenue = getRegistrationLineVenues(lookup.lines, lookup.venue)
@@ -4693,6 +4750,11 @@ async function createOrUpdateRegistrationInscriptionOrder(
 
   const existingOrder = await getRegistrationInscriptionOrderByReference(db, lookup.reference);
   const lookupEvent = getRegistrationEventDefinition(lookup.eventId, lookup.venue);
+  if (existingOrder && (existingOrder.academy_id !== lookup.academyId || existingOrder.curp !== lookup.curp
+    || getRegistrationDanceEventId(existingOrder) !== lookupEvent.id
+    || (event && !inscriptionOrderMatchesEvent(existingOrder, event)))) {
+    throwHttpError("registration_inscription_order_changed", "La referencia no corresponde a esta inscripción.", 409);
+  }
   const lineItemsJson = JSON.stringify(lookup.lines);
   const buyerPhoneCountryCode = buyerPhoneContact?.countryCode || null;
   const buyerPhoneNumber = buyerPhoneContact?.number || null;
@@ -6268,7 +6330,7 @@ async function getRegistrationEventTicketsBySourceOrder(db, sourceOrderType) {
   }
 }
 
-async function getRegistrationEventTicketsForCurp(db, curp) {
+async function getRegistrationEventTicketsForCurp(db, curp, eventId) {
   const normalizedCurp = String(curp || "").trim();
 
   if (!normalizedCurp) {
@@ -6308,6 +6370,7 @@ async function getRegistrationEventTicketsForCurp(db, curp) {
           ) AS source_order
             ON source_order.source_order_type = tickets.source_order_type
             AND source_order.source_order_id = tickets.source_order_id
+          WHERE tickets.event_id = ?
           ORDER BY
             source_order.order_created_at DESC,
             tickets.source_order_type ASC,
@@ -6316,7 +6379,7 @@ async function getRegistrationEventTicketsForCurp(db, curp) {
             tickets.created_at ASC
         `,
       )
-      .bind(normalizedCurp, normalizedCurp)
+      .bind(normalizedCurp, normalizedCurp, eventId)
       .all();
 
     return results.map((ticket) => ({
@@ -6350,7 +6413,8 @@ async function getRegistrationInscriptionOrders(db, academyId, options) {
       .bind(academyId)
       .all();
 
-    return Promise.all(results.map((order) => serializeRegistrationInscriptionOrderWithProof(db, order, options)));
+    const orders = options?.currentOnly ? currentAcademyRecords(results) : results;
+    return Promise.all(orders.map((order) => serializeRegistrationInscriptionOrderWithProof(db, order, options)));
   } catch (error) {
     if (isMissingRegistrationInscriptionOrdersTable(error)) {
       return [];
@@ -6682,7 +6746,12 @@ async function getRegistrationDances(db, academyId) {
     .bind(academyId)
     .all();
 
-  return serializeRegistrationDances(db, academyId, dances);
+  return serializeRegistrationDances(db, academyId, currentAcademyRecords(dances));
+}
+
+function currentAcademyRecords(records) {
+  const activeIds = new Set(Object.keys(registrationEvents).filter((id) => isRegistrationEventCurrentOrFuture(id)));
+  return records.filter((record) => activeIds.has(getRegistrationDanceEventId(record)));
 }
 
 async function getRegistrationAcademyDanceCount(db, academyId) {
@@ -7979,7 +8048,7 @@ async function serializeRegistrationAdminOrderDetail(db, orderType, order) {
 
   return {
     ...serializedOrder,
-    participantTickets: await getRegistrationEventTicketsForCurp(db, order.curp),
+    participantTickets: await getRegistrationEventTicketsForCurp(db, order.curp, serializedOrder.eventId),
   };
 }
 
@@ -8800,7 +8869,7 @@ function requireRegistrationEvent(value, fieldName = "eventId") {
   const eventId = requireString(value, fieldName);
   const event = registrationEvents[eventId];
 
-  if (!event) {
+  if (!Object.hasOwn(registrationEvents, eventId)) {
     throwHttpError("validation_error", `${fieldName} is invalid`, 400);
   }
 

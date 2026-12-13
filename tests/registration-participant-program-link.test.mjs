@@ -126,6 +126,46 @@ test("issuance rejects duplicate, foreign, mixed-venue and ambiguous edition pro
   assert.equal(f.rows("participant_portal_program_exports").length, 0);
 });
 
+test("programme exports use the dance edition for both spring venues and keep legacy CDMX separate", async t => {
+  const f = await fixture(t);
+  f.db.sqlite.exec(`INSERT INTO participant_portal_events(id,title,season,venue) VALUES
+    ('cdmx-2026','CDMX','Primavera 2026','cdmx'),
+    ('cdmx-2027','CDMX','Primavera 2027','cdmx'),
+    ('orizaba-2027','Orizaba','Primavera 2027','veracruz');
+    UPDATE registration_dances SET venue='cdmx',event_id='cdmx-2027' WHERE id='dance-001';
+    UPDATE registration_dances SET venue='cdmx',event_id=NULL WHERE id='dance-002';
+    UPDATE registration_dances SET venue='veracruz',event_id='orizaba-2027' WHERE id='dance-003';`);
+  f.env.PARTICIPANT_REGISTRATION_EVENT_IDS = "cdmx-2026,cdmx-2027,orizaba-2027";
+  for (const [id, edition] of [["dance-001", "cdmx-2027"], ["dance-002", "cdmx-2026"], ["dance-003", "orizaba-2027"]]) {
+    const issued = await f.issue([id]);
+    assert.equal(issued.registrationEventId, edition);
+    assert.deepEqual(issued.links, [{ danceId: id, sourceRoutineId: "1" }]);
+  }
+  assert.deepEqual(f.rows("participant_portal_program_links").map(row => row.event_id), ["cdmx-2027", "cdmx-2026", "orizaba-2027"]);
+});
+
+test("mixed, disallowed or mismatched registration editions cannot issue a programme", async t => {
+  const f = await fixture(t);
+  f.db.sqlite.exec(`INSERT INTO participant_portal_events(id,title,season,venue) VALUES
+    ('cdmx-2026','CDMX','Primavera 2026','cdmx'),
+    ('cdmx-2027','CDMX','Primavera 2027','cdmx'),
+    ('orizaba-2027','Orizaba','Primavera 2027','veracruz');
+    UPDATE registration_dances SET venue='cdmx';
+    UPDATE registration_dances SET event_id='cdmx-2027' WHERE id='dance-001';
+    UPDATE registration_dances SET event_id='cdmx-2026' WHERE id='dance-002';
+    UPDATE registration_dances SET event_id='orizaba-2027' WHERE id='dance-003';`);
+  f.env.PARTICIPANT_REGISTRATION_EVENT_IDS = "cdmx-2026,cdmx-2027,orizaba-2027";
+  await assert.rejects(() => f.issue(["dance-001", "dance-002"]), { code: "portal_invalid_program" });
+  await assert.rejects(() => f.issue(["dance-003"]), { code: "portal_program_edition_ambiguous" });
+  f.env.PARTICIPANT_REGISTRATION_EVENT_IDS = "cdmx-2027";
+  await assert.rejects(() => f.issue(["dance-002"]), { code: "portal_program_edition_ambiguous" });
+  f.db.sqlite.exec("UPDATE registration_dances SET event_id=NULL WHERE id='dance-002'");
+  await assert.rejects(() => f.issue(["dance-002"]), { code: "portal_program_edition_ambiguous" });
+  await assert.rejects(() => f.issue(["dance-001", "dance-002"]), { code: "portal_invalid_program" });
+  assert.equal(f.rows("participant_portal_program_links").length, 0);
+  assert.equal(f.rows("participant_portal_program_exports").length, 0);
+});
+
 test("invalid or expired capabilities fail before participant data or remote source reads", async t => {
   const f = await fixture(t), issued = await f.issue();
   for (const token of ["invalid", "A".repeat(43), undefined]) {

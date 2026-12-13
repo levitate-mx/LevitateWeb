@@ -6,6 +6,7 @@ export type AdminOrderRecord = {
   status: string;
   curp: string;
   venue: string;
+  eventId?: string;
   reference: string;
   paymentReference?: string;
   participantName: string;
@@ -23,7 +24,10 @@ export type AdminOrderTotals = {
   pending: number; rejected: number; reported: number; withProof: number;
 };
 
-export type AdminOrderFilters = { query: string; status: string; venue: string; purchaseType: string };
+export type AdminOrderFilters = {
+  query: string; status: string; venue: string; purchaseType: string;
+  eventId?: string; totalsPurchaseType?: "shop";
+};
 
 export function adminOrderKey(order: Pick<AdminOrderRecord, "id" | "orderType">) {
   return `${order.orderType || "registration"}:${order.id}`;
@@ -32,11 +36,12 @@ export function adminOrderKey(order: Pick<AdminOrderRecord, "id" | "orderType">)
 export function matchesAdminOrderFilters(order: AdminOrderRecord, filters: AdminOrderFilters) {
   const isReleve = order.curp.startsWith("RELEVE:");
   return (filters.status === "all" || order.status === filters.status) &&
+    (!filters.eventId || filters.eventId === "all" || filters.eventId === order.eventId) &&
     (filters.venue === "all" || order.venue === filters.venue) &&
     (filters.purchaseType === "all" || (filters.purchaseType === "releve" ? isReleve :
       !isReleve && (order.orderType || "registration") === filters.purchaseType)) &&
     [order.paymentReference, order.reference, order.curp, order.participantName, order.buyerName,
-      order.buyerEmail, order.buyerPhone, order.academyName, order.venue]
+      order.buyerEmail, order.buyerPhone, order.academyName, order.venue, order.eventId]
       .map((value) => value || "").join(" ").toLowerCase().includes(filters.query.trim().toLowerCase());
 }
 

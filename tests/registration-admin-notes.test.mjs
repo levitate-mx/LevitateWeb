@@ -169,6 +169,8 @@ test('admin notes return not found for absent orders and reject unsupported meth
 
 test('saved internal notes remain visible to admin but are excluded from academy, student and private shop responses', async t => {
   const f = await fixture(t);
+  // This test looks up the same order in the academy's active season and the admin archive.
+  t.mock.method(Date, 'now', () => Date.parse('2026-11-04T12:00:00-06:00'));
   const registration = seedOrder(f, 'registration');
   const shop = seedOrder(f, 'shop');
   const curp = 'NNNN100101MDFBBB01';

@@ -28,7 +28,7 @@ export function AcademyPendingPanel({
   source: AcademyPendingSources;
   unavailableReason?: string;
 }) {
-  const [venue, setVenue] = useState("all");
+  const [venue, setVenue] = useState(source.selectedVenue || "all");
   const [categories, setCategories] = useState<PendingCategory[]>(
     pendingCategories.map((category) => category.id),
   );
@@ -89,7 +89,7 @@ export function AcademyPendingPanel({
           .slice(0, 70) || "academia";
       setPreparedDownload({
         pdf: await encodePdf(blob),
-        fileName: `levitate-pendientes-${name}.pdf`,
+        fileName: `levitate-pendientes-${name}${source.selectedVenue ? "-" + source.selectedVenue : ""}.pdf`,
         reportKey,
       });
     } catch {
@@ -117,23 +117,25 @@ export function AcademyPendingPanel({
         disabled={Boolean(unavailableReason)}
         aria-busy={Boolean(unavailableReason)}
       >
-        <label className="academy-pending__event">
-          Evento
-          <select
-            value={venue}
-            onChange={(event) => {
-              setVenue(event.target.value);
-              setFeedback("");
-            }}
-          >
-            <option value="all">Todos los eventos</option>
-            {report.venues.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {source.selectedVenue ? <p>{report.scopeLabel}</p> : (
+          <label className="academy-pending__event">
+            Evento
+            <select
+              value={venue}
+              onChange={(event) => {
+                setVenue(event.target.value);
+                setFeedback("");
+              }}
+            >
+              <option value="all">Todos los eventos</option>
+              {report.venues.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <fieldset className="academy-pending__categories">
           <legend>Incluir en el reporte</legend>
           {pendingCategories.map((category) => (

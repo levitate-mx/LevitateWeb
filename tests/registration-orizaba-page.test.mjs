@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import registrationPolicy from "../shared/registration-policy.json" with { type: "json" };
+import { getAcademyRegistrationOptions } from "../src/components/admin/academyRegistration.ts";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -48,8 +50,18 @@ test("Orizaba keeps the established Veracruz storage key without renaming the Me
   for (const content of [inscription, shop, worker]) {
     assert.match(content, /veracruz: "Orizaba - 6 y 7 de marzo de 2027"/);
   }
-  assert.match(admin, /\{ value: "veracruz", label: "Orizaba - 6 y 7 de marzo de 2027" \}/);
-  assert.match(admin, /veracruz: "2027-03-06"/);
+  const options = getAcademyRegistrationOptions(registrationPolicy);
+  assert.deepEqual(options.map((option) => option.value), ["veracruz", "cdmx-2027"]);
+  assert.deepEqual(options[0], {
+    value: "veracruz",
+    eventId: "orizaba-2027",
+    city: "Orizaba",
+    dates: "6 y 7 de marzo de 2027",
+    startDate: "2027-03-06",
+    label: "Orizaba - 6 y 7 de marzo de 2027",
+    disabled: false,
+    closure: "",
+  });
   assert.match(worker, /"orizaba-2027": \{ date: "2027-03-06", endsOn: "2027-03-07"/);
   assert.match(admin, /\{ value: "veracruz", label: "Veracruz" \}/);
   assert.match(participantAdmin, /\{ value: "veracruz", label: "Orizaba" \}/);
@@ -82,7 +94,7 @@ test("Primavera 2027 guide stays compact and sends music through academy registr
   assert.doesNotMatch(guideSection, /Contacto|mailto:/);
 });
 
-test("academy choreography forms honor the final acquisition closure independently of the historical pause", async () => {
+test("both academy choreography forms guard submissions and use the selected venue's event ID", async () => {
   const admin = await source("../src/components/admin/RegistrationScreens.tsx");
   const releveStart = admin.indexOf("function ReleveRegistrationPanel");
   const releveEnd = admin.indexOf("function RelevePaymentsPanel", releveStart);
@@ -92,16 +104,18 @@ test("academy choreography forms honor the final acquisition closure independent
   assert.ok(releveStart >= 0 && releveEnd > releveStart);
   assert.ok(danceStart >= 0 && danceEnd > danceStart);
 
+  assert.match(admin, /getAcademyRegistrationOptions\(policy\)/);
   for (const form of [
     admin.slice(releveStart, releveEnd),
     admin.slice(danceStart, danceEnd),
   ]) {
-    assert.match(form, /const \{ policy, isVenueAcquisitionClosed, isVenuePaused \} = useRegistrationPolicy\(\)/);
-    assert.match(form, /disabled: acquisitionClosed \|\| registrationPaused/);
-    assert.match(form, /isVenueAcquisitionClosed\(selectedVenue\)/);
-    assert.match(form, /if \(isVenueAcquisitionClosed\(venue\)\)/);
-    assert.match(form, /setErrorMessage\(policy\.acquisitionsMessage\)/);
-    assert.match(form, /<AdminStatusMessage message=\{registrationClosureMessage\} \/>/);
+    assert.match(form, /<AdminSelect[^>]*name="venue"[\s\S]*?options=\{options\}/);
+    assert.match(form, /const cannotSave = [^;]*!selected \|\| selected\.disabled/);
+    assert.match(form, /<SaveButton disabled=\{cannotSave\}/);
+    const submit = form.slice(form.indexOf("const handleSubmit"), form.indexOf("await requestRegistrationApi"));
+    assert.match(submit, /if \(!selected \|\| selected\.disabled\) \{\s*setErrorMessage\([^;]+\);\s*return;/);
+    assert.match(form, /venue: selected\.value,\s*eventId: selected\.eventId,/);
+    assert.match(form, /<AdminStatusMessage message=\{notice\} tone="warning"/);
   }
 });
 

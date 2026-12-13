@@ -7,6 +7,7 @@ export const adminSectionPaths = {
   choreographers: "/admin/coreografos",
   choreographies: "/admin/coreografias",
   payments: "/admin/inscripciones",
+  shop: "/admin/tienda",
   tickets: "/admin/boletos",
   workshops: "/admin/workshops",
   media: "/admin/foto-video",

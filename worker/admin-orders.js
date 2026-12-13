@@ -10,6 +10,8 @@ const eventFilterDefinitions = {
   edomex: { eventId: "edomex-2026-otono", venue: "edomex", includesLegacyVenue: true },
   veracruz: { eventId: "orizaba-2027", venue: "veracruz", includesLegacyVenue: true },
 };
+const eventsById = new Map(Object.values(eventFilterDefinitions).map((event) => [event.eventId, event]));
+const purchaseTypes = ["all", "registration", "shop", "releve"];
 
 function invalid(message) {
   const error = new Error(message);
@@ -23,12 +25,20 @@ export function readAdminOrderFilters(params) {
     query: (params.get("q") || "").trim().toLowerCase(),
     status: params.get("status") || "all",
     venue: params.get("venue") || "all",
+    eventId: params.get("eventId") ?? "all",
     purchaseType: params.get("purchaseType") || "all",
+    totalsPurchaseType: params.get("totalsPurchaseType") ?? "all",
   };
   if (filters.query.length > 200) invalid("La búsqueda no puede exceder 200 caracteres.");
   if (!["all", "pending_payment", "payment_reported", "paid", "rejected"].includes(filters.status)) invalid("Status inválido.");
-  if (filters.venue !== "all" && !eventFilterDefinitions[filters.venue]) invalid("Evento inválido.");
-  if (!["all", "registration", "shop", "releve"].includes(filters.purchaseType)) invalid("Tipo de compra inválido.");
+  if (filters.venue !== "all" && !Object.hasOwn(eventFilterDefinitions, filters.venue)) invalid("Sede inválida.");
+  if (filters.eventId !== "all" && !eventsById.has(filters.eventId)) invalid("Evento inválido.");
+  if (filters.eventId !== "all" && filters.venue !== "all" && eventFilterDefinitions[filters.venue].eventId !== filters.eventId) {
+    invalid("La edición seleccionada no corresponde a la sede.");
+  }
+  if (!purchaseTypes.includes(filters.purchaseType) || !purchaseTypes.includes(filters.totalsPurchaseType)) {
+    invalid("Tipo de compra inválido.");
+  }
   return filters;
 }
 
@@ -41,8 +51,8 @@ function whereClause(filters) {
   const clauses = [];
   const values = [];
   if (filters.status !== "all") { clauses.push("status = ?"); values.push(filters.status); }
-  if (filters.venue !== "all") {
-    const event = eventFilterDefinitions[filters.venue];
+  const event = eventsById.get(filters.eventId) ?? eventFilterDefinitions[filters.venue];
+  if (event) {
     clauses.push(event.includesLegacyVenue
       ? "(event_id = ? OR ((event_id IS NULL OR trim(event_id) = '') AND venue = ?))"
       : "event_id = ?");
@@ -76,9 +86,12 @@ async function searchOrders(db, filters, serialize) {
     b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id) || a.orderType.localeCompare(b.orderType));
 }
 
-export async function getAdminOrderTotals(db) {
+export async function getAdminOrderTotals(db, { eventId = "all", totalsPurchaseType = "all" } = {}) {
+  // Summary cards follow the selected edition and workspace, independently of table filters.
+  const scope = { eventId, purchaseType: totalsPurchaseType, venue: "all", status: "all" };
+  const where = whereClause(scope);
   const totals = { count: 0, amount: 0, paidAmount: 0, pending: 0, reported: 0, paid: 0, rejected: 0, withProof: 0 };
-  for (const { type, table } of sources) {
+  for (const { type, table } of filteredSources(scope)) {
     const proofs = type === "shop" ? "registration_shop_payment_proofs" : "registration_inscription_payment_proofs";
     const row = await db.prepare(`SELECT COUNT(*) AS count,
       COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(paid_amount), 0) AS paidAmount,
@@ -87,7 +100,7 @@ export async function getAdminOrderTotals(db) {
       COALESCE(SUM(status = 'paid'), 0) AS paid,
       COALESCE(SUM(status = 'rejected'), 0) AS rejected,
       COALESCE(SUM(EXISTS (SELECT 1 FROM ${proofs} p WHERE p.order_id = ${table}.id)), 0) AS withProof
-      FROM ${table}`).first();
+      FROM ${table} ${where.sql}`).bind(...where.values).first();
     for (const key of Object.keys(totals)) totals[key] += Number(row[key]);
   }
   return totals;
@@ -136,7 +149,7 @@ export async function getAdminOrderPage(db, params, serialize) {
     orders,
     pagination: { page, pageSize, totalItems,
       pageCount: totalItems === undefined ? undefined : Math.max(1, Math.ceil(totalItems / pageSize)) },
-    ...(params.get("includeTotals") === "1" ? { totals: await getAdminOrderTotals(db) } : {}),
+    ...(params.get("includeTotals") === "1" ? { totals: await getAdminOrderTotals(db, filters) } : {}),
   };
 }
 

@@ -542,11 +542,6 @@
   color: #8f8396;
   font-size: 9px;
 }
-.admin-home__scope {
-  font-size: 10px;
-  color: #93899a;
-  margin: -8px 0 0;
-}
 .admin-empty {
   display: grid;
   justify-items: center;
@@ -1676,9 +1671,6 @@
   }
   .admin-home__communication h2 br {
     display: none;
-  }
-  .admin-home__scope {
-    line-height: 1.7;
   }
   .admin-studio .registration-admin-header {
     flex-direction: column;

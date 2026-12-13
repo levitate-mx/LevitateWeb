@@ -3413,6 +3413,84 @@ test('payment filters, reference search, optional global totals and exports span
   assert.equal(literalSearch.orders.length, 0, 'SQL wildcard characters are literal searches');
 });
 
+test('admin orders isolate edition pages, exports and storefront totals while preserving historical venue aliases', async t => {
+  const f = await fixture(t);
+  const { cookie, academyId } = await seedAcademy(f, 'edition-order-admin', { role: 'admin' });
+  const db = f.db.sqlite;
+  const editions = [
+    ['cdmx', 'cdmx-2027', 'cdmx-2027', 13],
+    ['cdmx', 'cdmx-2026', 'cdmx-2026', 1],
+    ['cdmx', null, 'cdmx-2026', 1],
+    ['veracruz', 'orizaba-2027', 'orizaba-2027', 1],
+    ['veracruz', '', 'orizaba-2027', 1],
+    ['edomex', null, 'edomex-2026-otono', 1],
+    ['puebla', null, 'puebla-2026', 1],
+  ];
+  const expectedEvents = new Map();
+  for (const [venue, storedId, eventId, count] of editions) {
+    const prefix = storedId || `legacy-${venue}`;
+    db.prepare(`INSERT INTO registration_dances (id, academy_id, title, genre, subgenre, category, venue, event_id)
+      VALUES (?, ?, 'Solo', 'motion', 'jazz', 'solo', ?, ?)`).run(prefix, academyId, venue, storedId);
+    expectedEvents.set(prefix, eventId);
+    for (let i = 0; i < count; i++) {
+      for (const type of ['inscription', 'shop']) {
+        const shop = type === 'shop';
+        db.prepare(`INSERT INTO registration_${type}_orders
+          (id, curp, participant_name, academy_name, venue, event_id, reference, amount, paid_amount, status)
+          VALUES (?, ?, 'Persona', 'Academia', ?, ?, ?, ?, ?, ?)`)
+          .run(`${prefix}:${i}`, curpA, venue, storedId, `${prefix}-${type}-${i}`,
+            shop ? 200 : 100, shop ? 0 : 100, shop ? 'pending_payment' : 'paid');
+      }
+    }
+    db.prepare(`INSERT INTO registration_shop_payment_proofs (id, order_id, file_name, content_type, file_size, data_url)
+      VALUES (?, ?, 'receipt.png', 'image/png', 3, 'data:image/png;base64,AQID')`).run(prefix, `${prefix}:0`);
+    db.prepare(`INSERT INTO registration_event_tickets
+      (id, event_id, source_order_type, source_order_id, ticket_code, ticket_number, ticket_label, qr_payload)
+      VALUES (?, ?, 'shop', ?, ?, 1, 'Acceso', ?)`).run(prefix, eventId, `${prefix}:0`, prefix, prefix);
+  }
+
+  const read = async params => (await f.request('/admin/payment-orders?' + params, { cookie })).json;
+  const seen = new Set();
+  for (const page of [1, 2, 3]) {
+    const result = await read(`eventId=cdmx-2027&pageSize=10&page=${page}&includeTotals=1`);
+    assert.equal(result.pagination.totalItems, 26);
+    assert.equal(result.pagination.pageCount, 3);
+    assert.equal(result.orders.length, page === 3 ? 6 : 10);
+    assert.deepEqual(result.totals, { count: 26, amount: 3900, paidAmount: 1300, pending: 13, reported: 0, paid: 13, rejected: 0, withProof: 1 });
+    for (const order of result.orders) {
+      assert.equal(order.eventId, 'cdmx-2027');
+      seen.add(order.orderType + order.id);
+    }
+  }
+  assert.equal(seen.size, 26);
+  const store = await read('eventId=cdmx-2027&purchaseType=shop&totalsPurchaseType=shop&includeTotals=1&q=shop-12');
+  assert.equal(store.pagination.totalItems, 1);
+  assert.equal(store.orders[0].reference, 'cdmx-2027-shop-12');
+  assert.deepEqual(store.totals, { count: 13, amount: 2600, paidAmount: 0, pending: 13, reported: 0, paid: 0, rejected: 0, withProof: 1 });
+  const shopExport = await read('eventId=cdmx-2027&purchaseType=shop&export=1');
+  assert.equal(shopExport.orders.length, 13);
+  assert.ok(shopExport.orders.every(order => order.eventId === 'cdmx-2027' && order.orderType === 'shop'));
+  assert.deepEqual(shopExport.orders.filter(order => order.proof).map(order => order.proof.id), ['cdmx-2027']);
+  assert.equal(shopExport.orders.reduce((sum, order) => sum + order.ticketCount, 0), 1);
+  for (const [eventId, count] of [['cdmx-2026', 4], ['orizaba-2027', 4], ['puebla-2026', 2], ['edomex-2026-otono', 2]]) {
+    const result = await read(`eventId=${eventId}&status=paid&includeTotals=1`);
+    assert.equal(result.orders.length, count / 2);
+    assert.ok(result.orders.every(order => order.eventId === eventId));
+    assert.equal(result.totals.count, count);
+  }
+
+  const { json: { orders } } = await f.request('/admin/inscription-orders', { cookie });
+  const { json: { dances } } = await f.request('/admin/program', { cookie });
+  assert.equal(orders.length, 38);
+  for (const order of orders) assert.equal(order.eventId, expectedEvents.get(order.id.split(':')[0]));
+  assert.deepEqual(new Map(dances.map(dance => [dance.id, dance.eventId])), expectedEvents);
+  const { json: { order } } = await f.request('/admin/payment-order?id=cdmx-2027:0&orderType=shop', { cookie });
+  assert.deepEqual(order.participantTickets.map(ticket => ticket.eventId), ['cdmx-2027']);
+  for (const params of ['eventId=unknown', 'eventId=cdmx-2027&venue=cdmx', 'totalsPurchaseType=other']) {
+    await f.request('/admin/payment-orders?' + params, { cookie, status: 400 });
+  }
+});
+
 test('payment details group every ticket for the same CURP and exports preserve private boundaries', async t => {
   const f = await fixture(t);
   const admin = await seedAcademy(f, 'detail-admin', { role: 'admin' });

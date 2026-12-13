@@ -25,14 +25,20 @@ function linksFrom(input) {
  */
 export async function issueParticipantProgramLink({db,env,input,actorId}) {
   const requested=linksFrom(input.links);
-  const dances=await all(db,`SELECT d.id,d.venue,d.title,a.name AS academy FROM registration_dances d JOIN registration_academies a ON a.id=d.academy_id`);
+  const dances=await all(db,`SELECT d.id,d.venue,d.event_id,d.title,a.name AS academy
+    FROM registration_dances d JOIN registration_academies a ON a.id=d.academy_id
+    WHERE d.id IN (SELECT value FROM json_each(?))`,JSON.stringify(requested.map(link=>link.danceId)));
   const byId=new Map(dances.map(dance=>[dance.id,dance]));
   const selected=requested.map(link=>byId.get(link.danceId));
   if(selected.some(dance=>!dance)||new Set(selected.map(dance=>dance.venue)).size!==1) fault('portal_invalid_program','Exporta el programa de una sola sede.');
   const allowed=registrationEvents(env);
   const editions=(await all(db,'SELECT id,venue FROM participant_portal_events WHERE venue=?',selected[0].venue)).filter(event=>allowed.includes(event.id));
-  if(editions.length!==1) fault('portal_program_edition_ambiguous','La sede debe tener una edición de inscripciones identificada antes de exportar.',409);
-  const eventId=editions[0].id;
+  // CDMX reuses its venue key. As in the registration migration, its untagged rows belong to 2026.
+  const legacyId=selected[0].venue==='cdmx' ? 'cdmx-2026' : editions.length===1 ? editions[0].id : null;
+  const eventIds=new Set(selected.map(dance=>dance.event_id?.trim() || legacyId));
+  if(eventIds.size!==1) fault('portal_invalid_program','Exporta el programa de una sola edición.');
+  const [eventId]=eventIds;
+  if(!editions.some(event=>event.id===eventId)) fault('portal_program_edition_ambiguous','La sede debe tener una edición de inscripciones identificada antes de exportar.',409);
   const stable=await all(db,'SELECT dance_id,source_routine_id FROM participant_portal_program_links WHERE event_id=?',eventId);
   const previous=await all(db,'SELECT dance_id,source_routine_id FROM participant_portal_routines WHERE event_id=? AND source_routine_id IS NOT NULL',eventId);
   const assignments=new Map(),used=new Set();

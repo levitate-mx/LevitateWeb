@@ -38,6 +38,8 @@ async function fileData(file: File | Blob) {
 export function ParticipantAdminPage() {
   const [data, setData] = useState<Data>({ events: [], participants: [], routines: [], assets: [] });
   const [eventId, setEventId] = useState('');
+  const requestedEdition = useRef(new URLSearchParams(window.location.search).get('sede'));
+  const adminSearch = eventId ? '?' + new URLSearchParams({ sede: eventId }) : '';
   const [search, setSearch] = useState('');
   const [personOffset, setPersonOffset] = useState(0);
   const [routineSearch, setRoutineSearch] = useState('');
@@ -80,7 +82,15 @@ export function ParticipantAdminPage() {
   const refresh = async (query = search, selectedEvent = eventId) => {
     const sequence = ++latest.current;
     const response = await api<Data>(`?eventId=${encodeURIComponent(selectedEvent)}&q=${encodeURIComponent(query)}&offset=${personOffset}&routineQ=${encodeURIComponent(routineSearch)}&routineOffset=${routineOffset}`);
-    if (sequence === latest.current) { setData(response); setAuthorized(true); }
+    if (sequence !== latest.current) return;
+    setData(response);
+    setAuthorized(true);
+    if (requestedEdition.current) {
+      const requested = response.events.find(event => event.id === requestedEdition.current);
+      requestedEdition.current = null;
+      if (requested) setEventId(requested.id);
+      else setMessage('Esta sede aún no tiene una edición configurada en Mi Levitate.');
+    }
   };
   const refreshAssets = async () => {
     const sequence = ++latestAssets.current;
@@ -118,7 +128,10 @@ export function ParticipantAdminPage() {
   }, [authorized, eventId]);
   useEffect(() => {
     const current = data.events.find(row => row.id === eventId);
-    if (current) setEventDraft(current);
+    if (current) {
+      setEventDraft(current);
+      window.history.replaceState(null, '', window.location.pathname + adminSearch);
+    }
     setQr(''); setPersonId(''); setDanceId(''); setPersonOffset(0); setRoutineOffset(0); setAssetOffset(0);
   }, [eventId]);
   useEffect(() => {
@@ -148,7 +161,7 @@ export function ParticipantAdminPage() {
   }, 'Diploma publicado.');
 
   return <main className="pp-admin">
-    <header><a href="/admin">← Administración Levitate</a><nav aria-label="Herramientas de Mi Levitate"><a href="/admin/foto-video">Foto y video</a><a href="/mi-levitate/demo" target="_blank" rel="noreferrer">Ver resumen de ejemplo ↗</a></nav><span>MI LEVITATE / PUBLICACIÓN</span></header>
+    <header><a href={'/admin' + adminSearch}>← Administración Levitate</a><nav aria-label="Herramientas de Mi Levitate"><a href={'/admin/foto-video' + adminSearch}>Foto y video</a><a href="/mi-levitate/demo" target="_blank" rel="noreferrer">Ver resumen de ejemplo ↗</a></nav><span>MI LEVITATE / PUBLICACIÓN</span></header>
     <h1>Su experiencia.<br /><em>En tus manos.</em></h1>
     <p className="pp-admin-intro">Vincula cada presentación, revisa sus resultados y publica los documentos y fotografías de sus integrantes.</p>
     {authorized && <section className="pp-admin-drive" aria-label="Drive y vistas previas de Mi Levitate"><MediaDriveConnectionPanel /><p>La carpeta de foto y video corresponde al respaldo de originales. Las vistas de Mi Levitate se guardan en la carpeta privada indicada abajo y se revisan y aprueban por presentación.</p></section>}

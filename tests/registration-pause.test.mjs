@@ -150,6 +150,7 @@ const businessSnapshot = f => Object.fromEntries(businessTables.map(table => [ta
 const assertNoDeletes = f => assert.ok(f.db.writes.every(sql => !/^\s*DELETE\b/i.test(sql)), 'pausing registration must never delete stored records');
 const eventIdByVenue = {
   cdmx: 'cdmx-2026', puebla: 'puebla-2026', edomex: 'edomex-2026-otono', veracruz: 'orizaba-2027',
+  'cdmx-2027': 'cdmx-2027',
 };
 const danceBody = (f, person, venue = 'edomex', isReleve = false) => ({
   title: 'Formulario abierto antes del cierre', genre: 'motion', subgenre: 'jazz', category: 'solo', venue, eventId: eventIdByVenue[venue],
@@ -759,6 +760,163 @@ test('production policy leaves November 2 open and closes new Edomex dances at e
     assert.equal(headers.get('cache-control'), 'no-store');
   }
   assertNoDeletes(f);
+});
+
+test('production policy accepts academy registrations and orders for Orizaba and CDMX 2027 while Edomex stays closed', async t => {
+  const { vars } = JSON.parse(await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  const f = await fixture(t, {
+    pausedVenues: vars.REGISTRATION_PAUSED_VENUES,
+    acquisitionsClosedVenues: vars.REGISTRATION_ACQUISITIONS_CLOSED_VENUES,
+  });
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-13T12:00:00-06:00'));
+
+  for (const [venue, eventId] of [['veracruz', 'orizaba-2027'], ['cdmx-2027', 'cdmx-2027']]) {
+    const person = f.person();
+    const body = danceBody(f, person, venue);
+    await f.request('/dances', { cookie: '', body, status: 401 });
+    const { json: { dance } } = await f.request('/dances', { body, status: 201 });
+    assert.equal(dance.venue, venue);
+    assert.equal(dance.eventId, eventId);
+    const { json: { order } } = await f.request('/inscription/order', {
+      body: { curp: person.curp, ...phone }, status: 201,
+    });
+    assert.equal(order.venue, venue);
+    assert.equal(order.eventId, eventId);
+    assert.equal(order.status, 'pending_payment');
+  }
+
+  const closed = await f.request('/dances', { body: danceBody(f, f.person(), 'edomex'), status: 403 });
+  assert.equal(closed.json.error.code, 'registration_acquisitions_closed');
+});
+
+test('one academy can choose either 2027 checkout for the same CURP without mixing lines, payments or discounts', async t => {
+  const f = await fixture(t, { acquisitionsClosedVenues: 'edomex' });
+  const person = f.person();
+  const { curp } = person;
+  for (const venue of ['veracruz', 'cdmx-2027']) {
+    await f.request('/dances', { body: { ...danceBody(f, person, venue), title: venue }, status: 201 });
+  }
+  const lookup = async eventId => (await f.request('/inscription/lookup', { body: { curp, eventId } })).json;
+  const order = async eventId => (await f.request('/inscription/order', {
+    body: { curp, eventId, ...phone }, status: 201,
+  })).json.order;
+  const unfiltered = await lookup();
+  assert.equal(unfiltered.eventId, 'orizaba-2027');
+  assert.equal(unfiltered.mediaLines.length, 2);
+  for (const eventId of ['orizaba-2027', 'cdmx-2027']) {
+    const selected = await lookup(eventId);
+    const expected = unfiltered.mediaLines.filter(line => line.eventId === eventId);
+    assert.equal(expected.length, 1);
+    assert.deepEqual(selected.lines, expected);
+    assert.deepEqual(selected.mediaLines, expected);
+  }
+
+  const cdmx = await order('cdmx-2027');
+  assert.equal((await lookup('orizaba-2027')).order, null);
+  const orizaba = await order('orizaba-2027');
+  assert.notEqual(cdmx.id, orizaba.id);
+  assert.notEqual(cdmx.reference, orizaba.reference);
+  assert.equal(orizaba.paymentReference, cdmx.paymentReference + '-02');
+  assert.equal((await order('cdmx-2027')).id, cdmx.id);
+  f.db.sqlite.prepare("UPDATE registration_inscription_orders SET status = 'paid', paid_amount = amount WHERE id = ?").run(cdmx.id);
+
+  for (const [expected, status] of [[cdmx, 'paid'], [orizaba, 'pending_payment']]) {
+    const selected = await lookup(expected.eventId);
+    assert.equal(selected.order.id, expected.id);
+    assert.equal(selected.order.status, status);
+    assert.equal(selected.paymentReference, expected.paymentReference);
+    assert.deepEqual(selected.order.lineItems.map(line => line.eventId), [expected.eventId]);
+    assert.deepEqual(selected.lines.map(line => line.eventId), [expected.eventId]);
+    assert.deepEqual(selected.mediaLines.map(line => line.eventId), [expected.eventId]);
+    assert.equal(selected.subtotal, expected.amount);
+  }
+  assert.equal((await lookup()).order.id, orizaba.id);
+  await f.request('/inscription/lookup', { body: { curp, eventId: 'cdmx-2027', orderId: orizaba.id }, status: 403 });
+});
+
+test('selecting an edition checks academy ownership and does not overwrite a different academy with the same CURP', async t => {
+  const f = await fixture(t);
+  const person = f.person();
+  const body = { curp: person.curp, eventId: 'orizaba-2027', ...phone };
+  f.dance({ person, venue: 'veracruz' });
+  const { json: { order } } = await f.request('/inscription/order', { body, status: 201 });
+  const before = orderRow(f, order.id);
+  const student = await seedStudent(f.db, person.curp);
+  for (const path of ['/inscription/lookup', '/inscription/order']) {
+    await f.request(path, { body, cookie: '', status: 401 });
+    for (const cookie of [f.other.cookie, student]) await f.request(path, { body, cookie, status: 403 });
+    for (const eventId of ['invalid', 'constructor', '']) await f.request(path, { body: { ...body, eventId }, status: 400 });
+  }
+  const other = f.person({ curp: person.curp, owner: f.other });
+  f.dance({ person: other, venue: 'veracruz' });
+  await f.request('/inscription/lookup', { cookie: f.other.cookie, body: { ...body, orderId: order.id }, status: 403 });
+  const { json: otherLookup } = await f.request('/inscription/lookup', { cookie: f.other.cookie, body });
+  assert.equal(otherLookup.order, null);
+  assert.notEqual(otherLookup.reference, order.reference);
+  const { json: { order: otherOrder } } = await f.request('/inscription/order', { cookie: f.other.cookie, body, status: 201 });
+  assert.equal(otherOrder.reference, otherLookup.reference);
+  assert.notEqual(otherOrder.paymentReference, order.paymentReference);
+  assert.deepEqual(orderRow(f, order.id), before);
+});
+
+test('academy dashboard keeps the directory and excludes old dances and orders without removing history', async t => {
+  const f = await fixture(t);
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-13T12:00:00-06:00'));
+  const person = f.person();
+  const archived = f.dance({ venue: 'edomex', isReleve: true });
+  const archivedOrderId = seedReleveOrder(f, archived);
+  f.dance({ person, venue: 'puebla' });
+  const active = f.dance({ venue: 'veracruz', isReleve: true });
+  const response = await f.request('/releve/orders', { body: { eventId: 'orizaba-2027' } });
+  assert.deepEqual(response.json.orders.map(order => order.danceId), [active.id]);
+  await f.request('/releve/orders', { body: { eventId: 'puebla-2026' }, status: 403 });
+  const { json } = await f.request('/bootstrap', { method: 'GET' });
+  assert.deepEqual(json.participants.map(record => record.id), [person.id]);
+  assert.deepEqual(json.dances.map(record => record.id), [active.id]);
+  assert.deepEqual(json.inscriptionOrders.map(record => record.eventId), ['orizaba-2027']);
+  assert.deepEqual((await f.request('/dances', { method: 'GET' })).json.dances, json.dances);
+  assert.deepEqual((await f.request('/inscription/orders', { method: 'GET' })).json.orders, json.inscriptionOrders);
+  assert.ok(orderRow(f, archivedOrderId));
+  assertNoDeletes(f);
+});
+
+test('explicit historical editions are unavailable to academies and empty editions never fall back to another checkout', async t => {
+  const f = await fixture(t, { acquisitionsClosedVenues: 'edomex' });
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-13T12:00:00-06:00'));
+  const person = f.person();
+  const { curp } = person;
+  f.dance({ person, venue: 'veracruz' });
+  await f.request('/inscription/order', { body: { curp, ...phone }, status: 201 });
+  for (const venue of ['edomex', 'cdmx']) {
+    f.dance({ person, venue });
+    const body = { curp, eventId: eventIdByVenue[venue] };
+    await f.request('/inscription/lookup', { body, status: 403 });
+    await f.request('/inscription/order', { body: { ...body, ...phone }, status: 403 });
+  }
+  const { json: { order, lookup } } = await f.request('/inscription/order', {
+    body: { curp, eventId: 'cdmx-2027', ...phone }, status: 201,
+  });
+  assert.equal(order, null);
+  assert.equal(lookup.venue, 'cdmx-2027');
+  assert.equal(lookup.subtotal, 0);
+  assert.deepEqual(lookup.mediaLines, []);
+  assert.equal(f.db.sqlite.prepare('SELECT COUNT(*) AS n FROM registration_inscription_orders').get().n, 1);
+});
+
+test('an international academy can look up and order by document for the chosen edition', async t => {
+  const f = await fixture(t);
+  f.db.sqlite.prepare("UPDATE registration_academies SET origin_type = 'international' WHERE id = ?").run(f.academy.id);
+  const person = f.person({ curp: 'EXT-12345' });
+  f.dance({ person, venue: 'veracruz' });
+  const body = { curp: person.curp.toLowerCase(), eventId: 'orizaba-2027' };
+  const { json: lookup } = await f.request('/inscription/lookup', { body });
+  assert.equal(lookup.currency, 'USD');
+  assert.equal(lookup.curp, person.curp);
+  const { json: { order } } = await f.request('/inscription/order', { body, status: 201 });
+  assert.equal(order.eventId, body.eventId);
+  assert.equal(order.paymentReference, lookup.paymentReference);
+  await f.request('/inscription/order', { body: { ...body, curp: 'EXT-12345!' }, status: 400 });
+  await f.request('/inscription/lookup', { body: { curp: person.curp }, status: 400 });
 });
 
 test('the server falls back to the shared final closure only when the acquisition env variable is absent', async t => {

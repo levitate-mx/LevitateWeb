@@ -1,0 +1,119 @@
+.admin-studio .admin-editions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 13px;
+  color: var(--studio-muted);
+  padding-bottom: 16px;
+  margin-top: -9px;
+  border-bottom: 1px solid var(--studio-line);
+}
+.admin-editions__label,
+.admin-editions__options,
+.admin-editions__options button,
+.admin-editions__history {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.admin-editions__label {
+  color: var(--studio-ink);
+  font-weight: 650;
+}
+.admin-editions__options {
+  padding: 3px;
+  background: #ece9ef;
+  border-radius: 12px;
+  gap: 3px;
+}
+.admin-editions__options button {
+  background: transparent;
+  color: #625b69;
+  border: 0;
+  font: inherit;
+  font-weight: 670;
+  min-height: 36px;
+  min-width: 104px;
+  justify-content: center;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.admin-editions__options button:hover { background: #ffffffb5; }
+.admin-editions__options button[aria-pressed="true"] {
+  background: #292230;
+  color: #fff;
+}
+.admin-editions__options button svg { color: #ff97c4; }
+.admin-editions__history {
+  position: relative;
+  margin-left: auto;
+  max-width: 100%;
+  color: #655f6b;
+}
+.admin-editions__history svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.admin-editions__history svg:last-child { right: 8px; left: auto; }
+.admin-editions__history select {
+  appearance: none;
+  max-width: 100%;
+  width: 121px;
+  min-height: 38px;
+  padding: 6px 26px 6px 33px;
+  background: transparent;
+  border: 1px solid var(--studio-line);
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+.admin-editions__history.is-current {
+  color: var(--studio-pink);
+  background: white;
+  border-radius: 9px;
+}
+.admin-editions__history.is-current select {
+  width: auto;
+  border-color: currentColor;
+}
+.admin-studio .registration-admin-filters.admin-event-filters {
+  display: flex;
+  flex-wrap: wrap;
+}
+.admin-studio .admin-event-filters > label { flex: 1 1 145px; min-width: 0; }
+.admin-studio .admin-event-filters > .registration-admin-search { flex: 3 1 260px; }
+.admin-studio .admin-workshops-empty {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--studio-line);
+}
+.admin-studio .admin-workshops-empty button {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  font-weight: 650;
+  color: var(--studio-pink);
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .admin-studio .admin-editions { gap: 8px; font-size: 12px; }
+  .admin-editions__label { display: none; }
+  .admin-editions__options button { min-width: 86px; min-height: 38px; }
+  .admin-editions__date { order: 3; flex-basis: 100%; padding: 0 3px; }
+  .admin-editions__history:not(.is-current) select { width: 111px; }
+  .admin-editions__history.is-current { margin: 0; }
+  .admin-editions__history.is-current select { font-size: 11px; }
+  .admin-studio .admin-event-filters > label { flex-basis: 100%; }
+}
+@media (max-width: 720px) {
+  .admin-editions__options:has(:nth-child(3)) button { min-width: 0; padding: 0 10px; }
+  .admin-editions__options:has(:nth-child(3)) button svg { display: none; }
+  .admin-editions__options:has(:nth-child(3)) ~ .admin-editions__history:not(.is-current) select { width: 101px; padding-left: 25px; padding-right: 18px; }
+  .admin-editions__options:has(:nth-child(3)) ~ .admin-editions__history svg:first-child { left: 6px; }
+}

@@ -61,9 +61,9 @@ function seedOrder(f, lines, { type = 'shop', status = 'paid', ticketStatuses,
   const items = lines.map(line => ({ itemType: 'ticket', quantity: 1, eventId, ...line }));
   const table = type === 'shop' ? 'registration_shop_orders' : 'registration_inscription_orders';
   f.sqlite.prepare(`INSERT INTO ${table}
-    (id, curp, participant_name, academy_name, venue, reference, status, line_items_json)
-    VALUES (?, 'SYNTHETIC-CURP', 'Persona de ejemplo', 'Academia de ejemplo', 'edomex', ?, ?, ?)`)
-    .run(id, id, status, JSON.stringify(items));
+    (id, curp, participant_name, academy_name, venue, reference, status, line_items_json, event_id)
+    VALUES (?, 'SYNTHETIC-CURP', 'Persona de ejemplo', 'Academia de ejemplo', 'edomex', ?, ?, ?, ?)`)
+    .run(id, id, status, JSON.stringify(items), eventId);
   const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
   for (let number = 1; number <= quantity; number++) {
     const code = `${id}-${number}`;
@@ -114,6 +114,32 @@ test('sales projects original paid entitlements per QR without double-counting t
   assert.deepEqual([block(report, 'bloque-2-3').single, block(report, 'bloque-2-3').day,
     block(report, 'bloque-2-3').full], [2, 1, 1]);
   assert.equal(snapshotHistory(f), before);
+});
+
+test('sales isolate dates, blocks and paid tickets by edition, including orders without per-line IDs', async t => {
+  const f = await fixture(t);
+  const historical = { ...ticketEvent, eventId: 'cdmx-2026', eventName: 'CDMX 2026', venue: 'cdmx',
+    blocks: [{ id: 'bloque-1', label: 'Viernes', dayId: 'viernes', date: '2026-05-29' }] };
+  seedEvent(f, { eventId: historical.eventId, catalog: historical });
+  seedOrder(f, [{ productId: 'ticket-block', optionId: 'bloque-1', quantity: 3 }], { eventId: historical.eventId });
+  seedOrder(f, [{ productId: 'ticket-day-pass', optionId: 'sabado-17', quantity: 2, eventId: undefined }],
+    { eventId: 'cdmx-2027', type: 'registration' });
+  seedOrder(f, [{ productId: 'ticket-block', optionId: 'bloque-1', eventId: undefined }], { eventId: 'orizaba-2027' });
+  seedOrder(f, [{ productId: 'ticket-full-pass' }]);
+
+  const orizaba = await getTicketSalesSummary(f.db, 'orizaba-2027');
+  const cdmx = await getTicketSalesSummary(f.db, 'cdmx-2027');
+  const past = await getTicketSalesSummary(f.db, historical.eventId);
+  assert.deepEqual([orizaba, cdmx, past].map(report => [report.eventId, report.uniqueTickets, report.unassignedTickets]), [
+    ['orizaba-2027', 1, 0], ['cdmx-2027', 2, 0], ['cdmx-2026', 3, 0],
+  ]);
+  assert.deepEqual(orizaba.blocks.map(row => row.total), [1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(cdmx.blocks.map(row => row.total), [2, 2, 2, 0, 0, 0, 0]);
+  assert.deepEqual(past.blocks.map(row => row.total), [3]);
+  assert.deepEqual(orizaba.blocks.map(row => row.date), ['2027-03-06', ...Array(6).fill('2027-03-07')]);
+  assert.deepEqual(cdmx.blocks.map(row => row.date), [...Array(3).fill('2027-04-17'), ...Array(4).fill('2027-04-18')]);
+  assert.equal(past.blocks[0].date, '2026-05-29');
+  await assert.rejects(getTicketSalesSummary(f.db, 'puebla-2026'), { statusCode: 404, code: 'ticket_sales_event_not_found' });
 });
 
 test('sales for another event uses its stored original catalog without operational projection', async t => {

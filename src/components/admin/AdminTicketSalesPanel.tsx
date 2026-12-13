@@ -27,6 +27,7 @@ type Props = {
   sales: AdminTicketSalesSnapshot | null;
   isLoading: boolean;
   error: string;
+  emptyMessage?: string;
   onRefresh: () => void;
 };
 
@@ -36,18 +37,16 @@ const percentFormat = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1 
 function blockDateLabel(date: string) {
   // A calendar date must retain its day when formatted in Mexico City.
   const value = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date;
-  return formatMexicoCityDate(value, { weekday: "long", day: "numeric", month: "long" });
+  return formatMexicoCityDate(value, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-export function AdminTicketSalesPanel({ sales, isLoading, error, onRefresh }: Props) {
+export function AdminTicketSalesPanel({ sales, isLoading, error, emptyMessage, onRefresh }: Props) {
   return (
     <section className="admin-ticket-sales" aria-label="Boletos comprados por bloque" aria-busy={isLoading}>
       <header className="admin-ticket-sales__header">
         <div>
           <h2>Boletos comprados por bloque</h2>
-          <p className="admin-ticket-sales__event">
-            {sales ? sales.eventName : "Evento pendiente de confirmar"}
-          </p>
+          {sales ? <p className="admin-ticket-sales__event">{sales.eventName}</p> : null}
         </div>
         <button className="admin-ticket-sales__refresh" type="button" onClick={onRefresh} disabled={isLoading}>
           <RefreshCw size={15} aria-hidden="true" />
@@ -62,7 +61,7 @@ export function AdminTicketSalesPanel({ sales, isLoading, error, onRefresh }: Pr
             {" · "}<time dateTime={sales.updatedAt}>{formatMexicoCityDateTime(sales.updatedAt)}</time> CDMX
           </p>
         ) : (
-          <p>{isLoading ? "Cargando ocupación por bloque…" : "Resumen no disponible. Usa Actualizar para volver a consultar."}</p>
+          <p>{isLoading ? "Cargando ocupación por bloque…" : emptyMessage || "Resumen no disponible. Usa Actualizar para volver a consultar."}</p>
         )}
         {error ? <p className="admin-ticket-sales__error" role="alert">{error}</p> : null}
       </div>

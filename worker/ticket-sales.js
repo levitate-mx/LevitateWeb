@@ -9,7 +9,7 @@ const paidTicketsSql = [
   ["shop", "registration_shop_orders"],
   ["registration", "registration_inscription_orders"],
 ].map(([type, table]) => `
-  SELECT tickets.source_order_type, tickets.source_order_id, orders.line_items_json,
+  SELECT tickets.source_order_type, tickets.source_order_id, orders.event_id, orders.line_items_json,
     JSON_GROUP_ARRAY(tickets.ticket_number) AS ticket_numbers
   FROM registration_event_tickets AS tickets
   INNER JOIN ${table} AS orders ON orders.id = tickets.source_order_id
