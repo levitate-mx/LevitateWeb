@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Download, FileText, Grip, UserRound, X } from "lucide-react";
+import { convocatoria2027PdfHref } from "../../data/convocatoriaPrimavera2027";
 
 type NavItem = {
   label: string;
@@ -29,15 +30,7 @@ const documentsHubHref = "/documentos";
 
 const navItems: NavItem[] = [
   { label: "Inicio", href: "#inicio" },
-  {
-    label: "Convocatoria",
-    href: "/sedes/orizaba",
-    children: [
-      { label: "Orizaba", href: "/sedes/orizaba" },
-      { label: "CDMX", href: "/sedes/cdmx" },
-      { label: "Estado de México · edición concluida", href: "/sedes/estado-de-mexico" },
-    ],
-  },
+  { label: "Convocatoria", href: convocatoria2027PdfHref },
   {
     label: "Modalidades",
     href: "/modalidades/levitate-motion/generos",
@@ -85,6 +78,12 @@ function resolveHref(href: string, useRootLinks: boolean) {
   return `/${href}`;
 }
 
+function mainLinkProps(href: string, useRootLinks: boolean) {
+  return href.endsWith(".pdf")
+    ? { href, target: "_blank", rel: "noreferrer" }
+    : { href: resolveHref(href, useRootLinks) };
+}
+
 function getActiveLabelFromPath(pathname: string) {
   if (/^\/(?:sedes|hospedaje)(?:\/|$)/.test(pathname)) return "Convocatoria";
   if (/^\/(?:modalidades|evaluaciones|releve)(?:\/|$)/.test(pathname)) return "Modalidades";
@@ -125,7 +124,7 @@ const capsuleNavItems: PillMenuSection[] = [
   },
   {
     title: "Convocatoria",
-    href: "/sedes/orizaba",
+    href: convocatoria2027PdfHref,
   },
   {
     title: "Inscripciones",
@@ -450,14 +449,14 @@ export function LevitateHeader({
         aria-current={item.label === resolvedActiveLabel ? "page" : undefined}
         className={`levitate-nav__link${item.label === resolvedActiveLabel ? " is-active" : ""}`}
         data-nav-label={item.label}
-        href={resolveHref(item.href ?? "#inicio", useRootLinks)}
+        {...mainLinkProps(item.href ?? "#inicio", useRootLinks)}
         onBlur={(event) => {
           if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) {
             setActiveMenu(null);
           }
         }}
         onClick={(event) => {
-          if (item.children && item.label !== "Convocatoria") {
+          if (item.children) {
             event.preventDefault();
             setActiveMenu((current) => (current === item.label ? null : item.label));
           }
@@ -539,7 +538,7 @@ export function LevitateHeader({
           <a
             aria-current={item.title === resolvedActiveLabel ? "page" : undefined}
             className={controlClassName}
-            href={resolveHref(item.href ?? "#inicio", useRootLinks)}
+            {...mainLinkProps(item.href ?? "#inicio", useRootLinks)}
             onClick={closeCapsuleSubmenu}
           >
             {item.title}
@@ -617,6 +616,13 @@ export function LevitateHeader({
 
             <div className="levitate-pill-menu__content">
               <div className="levitate-pill-menu__links">
+                <a
+                  className="levitate-pill-menu__heading levitate-pill-menu__compact-link"
+                  {...mainLinkProps(convocatoria2027PdfHref, useRootLinks)}
+                  onClick={closePillMenu}
+                >
+                  <strong>Convocatoria</strong>
+                </a>
                 {pillMenuSections.map((section) => (
                   <section
                     className={`${activePillSection === section.title ? "has-active-submenu" : ""}${

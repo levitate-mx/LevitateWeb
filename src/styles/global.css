@@ -18243,6 +18243,12 @@ button {
     transform 180ms var(--ease-out);
 }
 
+@media (width > 760px) {
+  .levitate-nav--pill:not(.is-scroll-compact) + .levitate-pill-menu .levitate-pill-menu__compact-link {
+    display: none;
+  }
+}
+
 .levitate-home-redesign .levitate-pill-menu__heading strong {
   font-size: clamp(1.54rem, 2.2vw, 2.38rem);
   font-weight: 620;

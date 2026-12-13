@@ -27,8 +27,6 @@ test("Orizaba is the open public venue while the Veracruz route remains an alias
   assert.doesNotMatch(sede, /Descargar convocatoria/);
   assert.match(home, /6 y 7 de marzo de 2027/);
   assert.match(home, /href="\/sedes\/orizaba"/);
-  assert.match(header, /label: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
-  assert.match(header, /title: "Convocatoria",\s*href: "\/sedes\/orizaba"/);
   assert.match(header, /label: "Orizaba", href: "\/sedes\/orizaba"/);
   assert.match(events, /slug: "orizaba",\s*date: "6 MAR"/);
   assert.doesNotMatch(events, /slug: "veracruz",\s*date: "Próximamente"/);

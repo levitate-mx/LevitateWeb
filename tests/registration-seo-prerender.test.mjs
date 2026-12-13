@@ -31,6 +31,13 @@ test('the closed home menu exposes real crawlable modality links in the first HT
     href: attributes.match(/\bhref="([^"]*)"/)?.[1],
     label: content.replace(/<[^>]*>/g, '').trim(),
   }));
+  const convocatoria = links.filter(link => link.label === 'Convocatoria');
+  assert.equal(convocatoria.length, 2, 'the main bar and the compact menu both offer Convocatoria');
+  for (const link of convocatoria) {
+    assert.equal(link.href, '/assets/convocatoria.pdf');
+    assert.match(link.attributes, /\btarget="_blank"/);
+    assert.doesNotMatch(link.attributes, /\bdownload\b/);
+  }
   for (const [label, path] of [['Motion', '/modalidades/levitate-motion/generos'], ['Aerial', '/modalidades/levitate-aerial/evaluacion']]) {
     const matches = links.filter(link => link.href === path && link.label === label);
     assert.equal(matches.length, 1, `${label} is an actual navigation anchor, present before any menu click`);
