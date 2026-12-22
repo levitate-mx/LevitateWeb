@@ -11,7 +11,10 @@ export function resolveRegistrationPolicy(
   acquisitionsClosedVenues = defaults.acquisitionsClosedVenues,
 ) {
   const base = [...new Set(basePausedVenues)];
-  const closed = [...new Set(acquisitionsClosedVenues || [])];
+  const scheduledClosures = Object.entries(defaults.acquisitionsCloseAt)
+    .filter(([, closesAt]) => now >= Date.parse(closesAt))
+    .map(([venue]) => venue);
+  const closed = [...new Set([...(acquisitionsClosedVenues || []), ...scheduledClosures])];
   const start = Date.parse(opening?.startsAt);
   const end = Date.parse(opening?.endsAt);
   const eligible = opening && base.includes(opening.venue)
@@ -25,10 +28,14 @@ export function resolveRegistrationPolicy(
     pausedVenues: base.filter((venue) => !temporaryOpeningActive || venue !== opening.venue),
     message: temporaryOpeningActive ? opening.message : defaults.message,
     acquisitionsClosedVenues: closed,
-    acquisitionsMessage: defaults.acquisitionsMessage,
+    acquisitionsMessage: closed.some((venue) => venue === "veracruz" || venue === "cdmx")
+      ? "El periodo de registros de esta sede ha concluido." : defaults.acquisitionsMessage,
     temporaryOpening,
     temporaryOpeningActive,
-    nextChangeAt: eligible && now < start ? opening.startsAt : temporaryOpeningActive ? opening.endsAt : null,
+    nextChangeAt: [
+      eligible && now < start ? opening.startsAt : temporaryOpeningActive ? opening.endsAt : null,
+      ...Object.values(defaults.acquisitionsCloseAt),
+    ].filter((date) => date && Date.parse(date) > now).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null,
     serverTime: new Date(now).toISOString(),
   };
 }

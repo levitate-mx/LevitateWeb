@@ -198,8 +198,8 @@ const registrationGoogleDriveScope = "https://www.googleapis.com/auth/drive.file
 const registrationGmailSendScope = "https://www.googleapis.com/auth/gmail.send";
 const registrationInscriptionPresaleEndsAt = Date.parse("2026-10-13T06:00:00.000Z");
 // Orizaba uses the legacy `veracruz` storage key. Its presale is valid through
-// January 10, 23:59:59.999 in Mexico City.
-const registrationOrizabaInscriptionPresaleEndsAt = Date.parse("2027-01-11T06:00:00.000Z");
+// February 5, 23:59:59.999 in Mexico City.
+const registrationOrizabaInscriptionPresaleEndsAt = Date.parse("2027-02-06T06:00:00.000Z");
 // CDMX 2027 presale is valid through March 10, 23:59:59.999 in Mexico City.
 const registrationCdmx2027InscriptionPresaleEndsAt = Date.parse("2027-03-11T06:00:00.000Z");
 // Relevé's regular presale extends through October 25, 23:59:59 in Mexico City.
@@ -1389,7 +1389,10 @@ function getRegistrationPolicy(env) {
 
 function assertRegistrationAcquisitionOpen(venue, acquisitionsClosedVenues) {
   if (acquisitionsClosedVenues.includes(venue)) {
-    throwHttpError("registration_acquisitions_closed", registrationPolicyDefaults.acquisitionsMessage, 403);
+    throwHttpError("registration_acquisitions_closed",
+      venue === "veracruz" || venue === "cdmx"
+        ? "El periodo de registros de esta sede ha concluido."
+        : registrationPolicyDefaults.acquisitionsMessage, 403);
   }
 }
 

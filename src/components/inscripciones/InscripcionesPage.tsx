@@ -539,12 +539,14 @@ export function InscripcionesPage() {
                 </span>
               ) : null}
               <span>
-                Para Orizaba, la preventa general es aplicable hasta el <strong>10 de enero de 2027</strong>, inclusive
-                (hora de CDMX). A partir del <strong>11 de enero de 2027</strong> se aplica el precio normal.
+                Para Orizaba, la preventa general es aplicable hasta el <strong>05 de febrero de 2027</strong>, inclusive
+                (hora de CDMX). A partir del <strong>06 de febrero de 2027</strong> se aplica el precio normal.
+                Cierre de registros el <strong>15 de febrero de 2027</strong> (hora de CDMX).
               </span>
               <span>
                 Para CDMX, la preventa general es aplicable hasta el <strong>10 de marzo de 2027</strong>, inclusive
                 (hora de CDMX). A partir del <strong>11 de marzo de 2027</strong> se aplica el precio normal.
+                Cierre de registros el <strong>20 de marzo de 2027</strong> (hora de CDMX).
               </span>
             </span>
           </p>

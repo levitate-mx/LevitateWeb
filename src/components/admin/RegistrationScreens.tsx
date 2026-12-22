@@ -8648,7 +8648,7 @@ function ReleveRegistrationPanel({
   const subgenreOptions = selectedGenre ? (danceSubgenresByGenre[selectedGenre] ?? []) : [];
   const shouldShowOpenOtherApparatus = selectedGenre === "aereo" && selectedSubgenre === "open_otro";
   const relevePresaleDescription = selectedVenue === "veracruz"
-    ? `Preventa ${relevePresaleCost} hasta el 10 de enero de 2027, inclusive (CDMX). Desde el 11 de enero: ${releveRegularCost}.`
+    ? `Preventa ${relevePresaleCost} hasta el 5 de febrero de 2027, inclusive (CDMX). Desde el 6 de febrero: ${releveRegularCost}.`
     : selectedVenue === "cdmx-2027"
       ? `Preventa ${relevePresaleCost} hasta el 10 de marzo de 2027, inclusive (CDMX). Desde el 11 de marzo: ${releveRegularCost}.`
       : "Selecciona la sede para consultar la vigencia de preventa.";
