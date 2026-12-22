@@ -29632,6 +29632,33 @@ button {
   font-size: clamp(0.96rem, 1vw, 1.05rem);
 }
 
+.inscripciones-presale-note {
+  width: var(--inscripciones-container);
+  margin: clamp(26px, 4vw, 46px) auto 0;
+  padding: clamp(18px, 2vw, 26px) clamp(22px, 3vw, 34px);
+  border: 1px solid rgba(42, 41, 40, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.inscripciones-presale-note p {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: none;
+  margin: 0;
+  color: var(--home-soft-ink);
+  font-size: clamp(0.98rem, 1.15vw, 1.16rem);
+  font-weight: 620;
+  line-height: 1.42;
+}
+
+.inscripciones-presale-note svg {
+  flex: 0 0 auto;
+  color: var(--home-pink);
+  stroke-width: 1.7;
+}
+
 .inscripciones-dates {
   width: var(--inscripciones-container);
   margin: clamp(26px, 4vw, 46px) auto 0;
