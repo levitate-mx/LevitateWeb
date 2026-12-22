@@ -29660,7 +29660,7 @@ button {
 }
 
 .inscripciones-dates {
-  width: var(--inscripciones-container);
+  width: min(calc(100% - 2 * var(--inscripciones-gutter)), calc(1440px - 2 * var(--inscripciones-gutter)));
   margin: clamp(26px, 4vw, 46px) auto 0;
 }
 
