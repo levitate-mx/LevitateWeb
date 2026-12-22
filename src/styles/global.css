@@ -29632,41 +29632,95 @@ button {
   font-size: clamp(0.96rem, 1vw, 1.05rem);
 }
 
-.inscripciones-presale-note {
+.inscripciones-dates {
   width: var(--inscripciones-container);
   margin: clamp(26px, 4vw, 46px) auto 0;
-  padding: clamp(18px, 2vw, 26px) clamp(22px, 3vw, 34px);
-  border: 1px solid rgba(42, 41, 40, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.5);
 }
 
-.inscripciones-presale-note p {
+.inscripciones-dates__heading {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  max-width: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 14px;
+}
+
+.inscripciones-dates__heading h2,
+.inscripciones-dates__card h3 {
   margin: 0;
-  color: var(--home-soft-ink);
-  font-size: clamp(0.98rem, 1.15vw, 1.16rem);
-  font-weight: 620;
-  line-height: 1.42;
-}
-
-.inscripciones-presale-note svg {
-  flex: 0 0 auto;
-  color: var(--home-pink);
-  stroke-width: 1.7;
-}
-
-.inscripciones-presale-note__copy {
-  display: grid;
-  gap: 4px;
-}
-
-.inscripciones-presale-note__copy strong {
   color: var(--home-ink);
-  font-weight: 820;
+  font-family: var(--font-body);
+  font-weight: 740;
+  line-height: 1.2;
+}
+
+.inscripciones-dates__heading h2 {
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+}
+
+.inscripciones-dates__heading > span {
+  color: var(--home-soft-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.inscripciones-dates__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.inscripciones-dates__card {
+  min-width: 0;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid rgba(42, 41, 40, 0.12);
+  border-top: 3px solid var(--home-pink);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.inscripciones-dates__card h3 {
+  font-size: 1.35rem;
+}
+
+.inscripciones-dates__card dl {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.inscripciones-dates__card dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.inscripciones-dates__card dt {
+  color: var(--home-soft-ink);
+  font-size: 0.95rem;
+  font-weight: 560;
+}
+
+.inscripciones-dates__card dd {
+  margin: 0;
+  color: var(--home-ink);
+  font-size: 0.95rem;
+  font-weight: 740;
+}
+
+.inscripciones-dates__promo {
+  margin: 0 0 14px;
+  color: var(--home-ink);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .inscripciones-dates__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .inscripciones-cost-card p {
@@ -30186,10 +30240,6 @@ button {
 
   .inscripciones-cost-row > span:nth-of-type(2)::before {
     content: "Normal";
-  }
-
-  .inscripciones-presale-note p {
-    align-items: flex-start;
   }
 
   .inscripciones-lookup-hero__content {

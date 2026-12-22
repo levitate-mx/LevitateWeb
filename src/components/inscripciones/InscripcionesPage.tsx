@@ -470,9 +470,40 @@ export function InscripcionesPage() {
       </section>
 
       {policy.pausedVenues.length > 0 || policy.acquisitionsClosedVenues.length > 0 || policy.temporaryOpeningActive ? (
-        <aside className="inscripciones-presale-note" aria-label="Estado de inscripciones" role="status">
-          <p><CircleAlert aria-hidden="true" size={20} /><span>{availabilityMessage}</span></p>
-        </aside>
+        <section className="inscripciones-dates" aria-labelledby="inscripciones-dates-title">
+          <div className="inscripciones-dates__heading">
+            <h2 id="inscripciones-dates-title">Fechas de inscripción</h2>
+            <span>Hora de CDMX</span>
+          </div>
+          {isReleveHotPresaleActive() ? (
+            <p className="inscripciones-dates__promo">
+              <strong>Hot Presale Relevé · 30% de descuento</strong> hasta el 8 de octubre de 2026 a las 10:00 a. m.
+              Precio promocional {releveHotPresalePrice}.
+            </p>
+          ) : null}
+          <div className="inscripciones-dates__grid">
+            {[
+              { venue: "Orizaba", presale: ["2027-02-05", "5 feb 2027"], normal: ["2027-02-06", "6 feb 2027"], close: ["2027-02-15", "15 feb 2027"] },
+              { venue: "CDMX", presale: ["2027-03-10", "10 mar 2027"], normal: ["2027-03-11", "11 mar 2027"], close: ["2027-03-20", "20 mar 2027"] },
+            ].map(({ venue, presale, normal, close }) => (
+              <article className="inscripciones-dates__card" key={venue}>
+                <h3>{venue}</h3>
+                <dl>
+                  {[
+                    { label: "Preventa hasta", date: presale },
+                    { label: "Normal desde", date: normal },
+                    { label: "Cierre de registros", date: close },
+                  ].map(({ label, date }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd><time dateTime={date[0]}>{date[1]}</time></dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       <section className="inscripciones-pricing" id="costos" aria-labelledby="inscripciones-pricing-title">
